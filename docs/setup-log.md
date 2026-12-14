@@ -299,3 +299,40 @@ Compilado y flasheado desde el PC Windows (nRF Connect SDK v3.4.1 instalado con
   vibración durante la lectura del DHT11 (~25 ms cada 2 s, se pierde ~1 % de pulsos).
   **Pendiente de probar** con el sensor agitándose.
 - Intervalo de conexión confirmado: el Xiaomi acepta **480 ms** a los ~5 s de conectar.
+
+### 18. Paso 6: micrófono real para el grito (14 dic)
+- **Grito → ICS-43434** (micrófono digital I2S): BCLK P0.28, LRCL P0.29, DOUT P0.30,
+  SEL P1.10 (a LOW por código = canal izquierdo), 3V y GND a VDD/GND.
+  I2S como controlador, 32 kHz, muestras de 24 bits, bloques de 50 ms leídos por un
+  hilo propio. Nivel de cada bloque = pico a pico (máx. − mín.). Lab: cualquier
+  sonido fuerte; Design: clasificador de gritos de lechón.
+  El **botón 2** se mantiene como grito manual de reserva para la demo.
+- Primera calibración, solo volumen (bloque más fuerte cada 2 s): silencio
+  **60 000–350 000**, hablar **400 000–2 200 000**, palmadas / gritar / silbar
+  **4 800 000–13 400 000** (fondo de escala ~16,7 M).
+- **Solo cuenta un sonido AGUDO** (decisión 14 dic): un grito humano no debe
+  disparar la alarma, un silbido sí (como el chillido agudo de un lechón).
+  Tono por **cruces por cero**: un tono de f Hz cruza su valor medio 2·f veces por
+  segundo → tono = cruces/s ÷ 2. Grito = volumen ≥ **1 000 000** y tono ≥
+  **1500 Hz** durante **3 bloques seguidos** (150 ms; así una palmada, que es
+  muy corta, no cuenta).
+- Calibración del tono: gritar **190–950 Hz** (hasta 9,9 M de volumen) → nunca
+  dispara; silbar **2070–4280 Hz** → dispara siempre; palmadas → nunca.
+- Prueba completa: acelerómetro tumbado → 2 gritos fuertes ignorados → silbido a
+  los 17,9 s → **CRUSH ALARM** (`posture 01`, `flags 03`) → de pie → alarma borrada.
+- **MPU-9250** vuelve a los pines I2C por defecto de la DK (SDA P0.26, SCL P0.27):
+  se quita el cambio de pines del overlay.
+- **Faltan pines VDD**: P0.31 hace de alimentación (gpio-hog a HIGH al arrancar,
+  high drive).
+  - Con el **DHT11** en P0.31: **100 %** de lecturas fallidas (también con el hog,
+    que enciende el pin antes que el driver del DHT11).
+  - Con el DHT11 en un VDD de verdad sí lee (22 °C, 53–58 %RH) → P0.31 alimenta
+    ahora el **SW-420**, que funciona igual que en el §17 (agitando 200–278 pulsos).
+- **DHT11 falla ~65 %** (22 de 34) con el cableado actual, **con y sin el
+  micrófono** (probado desactivándolo) y con bloques de 50 o 200 ms. No es el
+  micrófono: en noviembre, con menos cables, era ~20 %. Hipótesis: línea de datos
+  (cables largos/flojos o pull-up débil, ver TODO del overlay).
+  **Decisión 14 dic**: no se rehace el cableado (sin protoboard); se acepta así.
+  La lógica de tolerancia (último valor bueno; error solo con 3 fallos seguidos)
+  absorbe la mayoría de fallos, pero a veces la app mostrará "Sensor error".
+  Posible mejora (no hecha): resistencia pull-up de 4,7–10 kΩ entre DATA y VDD.

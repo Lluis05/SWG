@@ -1,11 +1,21 @@
 /*
- * Devicetree overlay for the nRF52840-DK: adds the DHT11 (DFRobot DFR0067).
+ * Devicetree overlay for the nRF52840-DK: our sensors and their pins.
  *
  * A devicetree describes the hardware connected to the board. An "overlay"
  * adds to (or changes) the board's default description without editing it.
  * The build system uses this file automatically because its name matches
  * the board (nrf52840dk_nrf52840).
+ *
+ * Wiring (all modules at 3.3 V: the nRF52840 pins do not accept 5 V):
+ *   DHT11      DATA P0.03 (VDD from a real VDD pin)
+ *   SW-420     VDD P0.31 (GPIO), DO P0.04
+ *   MPU-9250   SDA P0.26, SCL P0.27 (the DK's default I2C pins)
+ *   ICS-43434  BCLK P0.28, LRCL P0.29, DOUT P0.30, SEL P1.10 (GPIO)
  */
+
+/* NRF_GPIO_DRIVE_H0H1: "high drive" flag for a pin, used for the P0.31 power
+ * pin (gpio-hog below). */
+#include <zephyr/dt-bindings/gpio/nordic-nrf-gpio.h>
 
 / {
 	dht11: dht11 {
@@ -21,41 +31,51 @@
 		dio-gpios = <&gpio0 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 	};
 
-	/* "zephyr,user" is a free node for pins our own code uses (no driver).
-	 * SW-420 vibration module, DO pin on P0.04 (Arduino header A1).
-	 * Module powered at 3.3 V: the nRF52840 pins do not accept 5 V.
-	 * GPIO_ACTIVE_HIGH: the code counts each change of DO to HIGH.
-	 * No pull resistor: the module already drives the line. */
+	/* "zephyr,user" is a free node for pins our own code uses (no driver). */
 	zephyr,user {
+		/* SW-420 vibration module, DO pin on P0.04 (Arduino header A1).
+		 * GPIO_ACTIVE_HIGH: the code counts each change of DO to HIGH.
+		 * No pull resistor: the module already drives the line. */
 		vibration-gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>;
+
+		/* ICS-43434 SEL pin: set LOW by the code = microphone on the
+		 * LEFT channel of I2S. */
+		mic-sel-gpios = <&gpio1 10 GPIO_ACTIVE_HIGH>;
 	};
 };
 
-/* MPU-9250 accelerometer on I2C. The DK's default I2C pins are P0.26/P0.27;
- * our wiring uses SDA = P1.04 and SCL = P1.06, so we give i2c0 new pins.
- * "pinctrl" says which physical pin each signal of the peripheral uses:
- * one set for normal use ("default") and one for low power ("sleep").
- * The breakout already has pull-up resistors on SDA/SCL. Powered at 3.3 V. */
+/* P0.31 as a 3.3 V power pin (we ran out of VDD pins). A "gpio-hog" sets it
+ * HIGH when the GPIO driver starts, at the very beginning of the boot.
+ * 14 Dec: it powers the SW-420 fine. It did NOT work for the DHT11 (100 %
+ * failed reads, also with this hog), so the DHT11 goes to a real VDD pin.
+ * High drive: the pin keeps ~3.3 V with a few mA of load. */
+&gpio0 {
+	power_p0_31_hog {
+		gpio-hog;
+		gpios = <31 (GPIO_ACTIVE_HIGH | NRF_GPIO_DRIVE_H0H1)>;
+		output-high;
+	};
+};
+
+/* "pinctrl" says which physical pin each signal of a peripheral uses. */
 &pinctrl {
-	i2c0_sowguard_default: i2c0_sowguard_default {
+	/* I2S for the ICS-43434. The board is the controller: it makes the
+	 * bit clock (SCK = BCLK) and the left/right clock (LRCK = LRCL);
+	 * the microphone sends the sound on SDIN (= its DOUT). */
+	i2s0_sowguard_default: i2s0_sowguard_default {
 		group1 {
-			psels = <NRF_PSEL(TWIM_SDA, 1, 4)>,
-				<NRF_PSEL(TWIM_SCL, 1, 6)>;
-		};
-	};
-
-	i2c0_sowguard_sleep: i2c0_sowguard_sleep {
-		group1 {
-			psels = <NRF_PSEL(TWIM_SDA, 1, 4)>,
-				<NRF_PSEL(TWIM_SCL, 1, 6)>;
-			low-power-enable;
+			psels = <NRF_PSEL(I2S_SCK_M, 0, 28)>,
+				<NRF_PSEL(I2S_LRCK_M, 0, 29)>,
+				<NRF_PSEL(I2S_SDIN, 0, 30)>;
 		};
 	};
 };
 
-&i2c0 {
+&i2s0 {
 	status = "okay";
-	pinctrl-0 = <&i2c0_sowguard_default>;
-	pinctrl-1 = <&i2c0_sowguard_sleep>;
-	pinctrl-names = "default", "sleep";
+	pinctrl-0 = <&i2s0_sowguard_default>;
+	pinctrl-names = "default";
 };
+
+/* MPU-9250 accelerometer: i2c0 is already enabled by the DK on P0.26/P0.27,
+ * the pins we use, so nothing to change. The breakout has its own pull-ups. */

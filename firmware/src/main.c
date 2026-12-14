@@ -1,5 +1,5 @@
 /*
- * SowGuard node firmware — nRF52840-DK
+ * SowGuard node firmware â€” nRF52840-DK
  *
  * Based on Nordic's peripheral_lbs sample (LicenseRef-Nordic-5-Clause).
  *
@@ -7,20 +7,22 @@
  * connects and enables notifications, it sends one 15-byte frame every 2 s.
  * Frame layout: docs/protocol.md (version 1).
  *
- * Temperature and humidity are REAL (DHT11 on P0.03, see the overlay in
- * boards/). Water flow is REAL too: pulses of an SW-420 vibration sensor on
- * P0.04 (Lab proxy; the Design uses a pulse flow meter). Posture is REAL:
- * tilt measured by an MPU-9250 accelerometer on I2C (SDA P1.04, SCL P1.06).
- * Piglet scream and crush alarm are SIMULATED with the DK buttons (allowed by
- * the professor).
+ * All sensors are REAL (pins: see the overlay in boards/):
+ *   - Temperature and humidity: DHT11, data on P0.03.
+ *   - Water flow: pulses of an SW-420 vibration sensor on P0.04, powered
+ *     from P0.31 (Lab proxy; the Design uses a pulse flow meter).
+ *   - Posture: tilt measured by an MPU-9250 accelerometer on I2C
+ *     (SDA P0.26, SCL P0.27).
+ *   - Piglet scream: loud sound on an ICS-43434 I2S microphone
+ *     (BCLK P0.28, LRCL P0.29, DOUT P0.30, SEL P1.10).
  *
- * Buttons (lab simulation of the design's sensors):
+ * Buttons:
  *   Button 1  not used (was the simulated posture)
- *   Button 2  piglet scream               (design: microphone)
+ *   Button 2  piglet scream by hand (backup for the demo; same as the microphone)
  *   Button 3  not used (was the simulated water drop)
  *   Button 4  simulate a DHT11 failure on / off (to test the sensor-error flag)
  * LEDs:
- *   LED1 phone connected · LED2 crush alarm · LED3 sow lying · LED4 blinks (running)
+ *   LED1 phone connected Â· LED2 crush alarm Â· LED3 sow lying Â· LED4 blinks (running)
  */
 
 #include <zephyr/kernel.h>
@@ -30,6 +32,7 @@
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/i2c.h>
+#include <zephyr/drivers/i2s.h>
 
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/hci.h>
@@ -54,10 +57,19 @@
 #define FRAME_LEN        15        /* bytes per frame (protocol.md) */
 #define FRAME_VERSION    1
 
-/* Simulation parameters (agreed 4 Nov). Demo values, NOT real measurements. */
+/* Crush-alarm rule (agreed 4 Nov). Demo value, NOT a real measurement. */
 #define SCREAM_WINDOW_MS   30000   /* a scream counts only up to 30 s after lying down */
 
-/* Water flow from the vibration sensor (section 6).
+/* Microphone (section 6). Calibrated 14 Dec with the UART log
+ * (peak-to-peak loudness, pitch from zero crossings; full scale ~16.7 M):
+ *   silence   60 000-350 000    (pitch of the noise ~400-2000 Hz)
+ *   shouting  up to 2 000 000   at 190-910 Hz   -> never a scream
+ *   whistling 1 800 000-5 900 000 at 2070-3510 Hz -> scream
+ *   clapping  6-15.7 M, mixed pitch, too short   -> never a scream */
+#define MIC_LOUD_LEVEL     1000000 /* peak-to-peak: louder than silence */
+#define MIC_HIGH_PITCH_HZ  1500    /* between shouts (<= 910 Hz) and whistles (>= 2070 Hz) */
+
+/* Water flow from the vibration sensor (section 7).
  * Calibrated 23 Nov with the UART log (pulses per 2 s window):
  * still 0, tapping 17-80, shaking 200-405. With 5: tapping ~85-400 mL/min,
  * shaking reaches the 600 limit. */
@@ -193,9 +205,9 @@ BT_CONN_CB_DEFINE(conn_callbacks) = {
  * ------------------------------------------------------------------------ */
 
 /* State of the sow. "lying" is written by the main loop (accelerometer) and
- * read by the button callback (scream). Both are normal threads; 32-bit
- * reads/writes on this CPU are done in one go, so no lock is needed for these
- * simple variables. */
+ * read by the microphone thread and the button callback (scream). All are
+ * normal threads; 32-bit reads/writes on this CPU are done in one go, so no
+ * lock is needed for these simple variables. */
 static bool     lying;           /* true = sow lying down */
 static uint32_t lying_since_ms;  /* uptime when she lay down */
 static bool     crush_alarm;     /* lying + scream inside the window */
@@ -222,6 +234,22 @@ static void set_lying(bool now_lying)
 	dk_set_led(ALARM_LED, crush_alarm);
 }
 
+/* Called when a scream is heard (microphone) or Button 2 is pressed.
+ * Crush alarm = the sow lay down less than SCREAM_WINDOW_MS ago. */
+static void on_scream(const char *source)
+{
+	uint32_t since_lying_ms = k_uptime_get_32() - lying_since_ms;
+
+	if (lying && since_lying_ms <= SCREAM_WINDOW_MS) {
+		crush_alarm = true;
+		dk_set_led_on(ALARM_LED);
+		printk("Scream (%s) %u ms after lying down -> CRUSH ALARM\n",
+		       source, since_lying_ms);
+	} else {
+		printk("Scream (%s) ignored (sow standing or window over)\n", source);
+	}
+}
+
 /* Called by Nordic's DK library when any button changes.
  * How it works: pressing a button causes a GPIO INTERRUPT; the library then
  * schedules a short scan in the system work queue (that also removes the
@@ -234,15 +262,7 @@ static void button_changed(uint32_t button_state, uint32_t has_changed)
 	uint32_t pressed = button_state & has_changed;
 
 	if (pressed & SCREAM_BUTTON) {
-		uint32_t since_lying_ms = k_uptime_get_32() - lying_since_ms;
-
-		if (lying && since_lying_ms <= SCREAM_WINDOW_MS) {
-			crush_alarm = true;
-			dk_set_led_on(ALARM_LED);
-			printk("Scream %u ms after lying down -> CRUSH ALARM\n", since_lying_ms);
-		} else {
-			printk("Scream ignored (sow standing or window over)\n");
-		}
+		on_scream("button");
 	}
 
 	if (pressed & SENSOR_FAIL_BUTTON) {
@@ -259,7 +279,7 @@ static void button_changed(uint32_t button_state, uint32_t has_changed)
 /* We talk to the chip directly over I2C (a few registers) instead of using
  * Zephyr's mpu9250 driver: many "MPU-9250" boards really carry an MPU-6500,
  * which that driver rejects, while these registers are the same on both.
- * Bus: i2c0 moved to SDA P1.04 / SCL P1.06 in the overlay.
+ * Bus: i2c0 on the DK's default I2C pins (SDA P0.26, SCL P0.27).
  *
  * Idea: the accelerometer always measures gravity (1 g, pointing down).
  * At boot we save that direction as "standing" (so the sensor must be in its
@@ -347,7 +367,195 @@ static void update_posture(void)
 
 
 /* ------------------------------------------------------------------------
- * 6. Real sensor: SW-420 vibration module -> water flow
+ * 6. Real sensor: ICS-43434 I2S microphone -> piglet scream
+ * ------------------------------------------------------------------------ */
+
+/* I2S: the board sends two clocks to the microphone, BCLK (one pulse per bit)
+ * and LRCL (left / right sample), and the microphone answers with the sound,
+ * bit by bit, on DOUT. SEL = LOW (P1.10) puts it on the LEFT channel, the
+ * only one we read. The I2S hardware copies the samples to RAM by itself
+ * (DMA) in blocks of 50 ms.
+ *
+ * A separate thread waits for each block and measures two things:
+ *   - loudness: peak-to-peak = biggest sample - smallest sample;
+ *   - pitch: how many times the sound crosses its middle value (zero
+ *     crossings). A tone of f Hz crosses it 2 f times per second, so
+ *     pitch (Hz) = crossings per second / 2.
+ * A piglet scream is LOUD and HIGH-PITCHED. A human shout is loud but low
+ * (measured up to 910 Hz) and does not count. A clap is high but very short, so the
+ * sound must stay loud and high for MIC_WHISTLE_BLOCKS blocks in a row.
+ * Lab: a whistle; Design: a classifier for piglet screams. */
+#define MIC_RATE          32000    /* samples/s (the ICS-43434 needs 23-51.6 kHz) */
+#define MIC_BLOCK_SAMPLES (MIC_RATE / 20)              /* 50 ms of sound */
+#define MIC_BLOCK_BYTES   (MIC_BLOCK_SAMPLES * 4)      /* 24-bit samples use 4 bytes in RAM */
+#define MIC_BLOCKS        4        /* RAM blocks the hardware can fill while we read one */
+#define MIC_SKIP_BLOCKS   4        /* ignore the first 200 ms (microphone start-up) */
+#define MIC_WHISTLE_BLOCKS 3       /* loud + high for 3 blocks in a row (150 ms) */
+
+K_MEM_SLAB_DEFINE_STATIC(mic_slab, MIC_BLOCK_BYTES, MIC_BLOCKS, 4);
+
+static const struct device *mic = DEVICE_DT_GET(DT_NODELABEL(i2s0));
+static const struct gpio_dt_spec mic_sel =
+	GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), mic_sel_gpios);
+
+/* For the UART log only (calibration), since the last print:
+ * the loudest block, its pitch, and how many blocks were loud + high. */
+static atomic_t mic_max_level;
+static atomic_t mic_max_pitch;
+static atomic_t mic_high_blocks;
+
+/* Configures the I2S hardware as controller (it makes the clocks) and starts it. */
+static int mic_start(void)
+{
+	struct i2s_config cfg = {
+		.word_size = 24,                       /* the ICS-43434 gives 24 bits */
+		.channels = 1,                         /* left channel only */
+		.format = I2S_FMT_DATA_FORMAT_I2S,     /* standard I2S timing */
+		.options = I2S_OPT_BIT_CLK_CONTROLLER | I2S_OPT_FRAME_CLK_CONTROLLER,
+		.frame_clk_freq = MIC_RATE,
+		.mem_slab = &mic_slab,
+		.block_size = MIC_BLOCK_BYTES,
+		.timeout = 1000,                       /* ms to wait for a block */
+	};
+	int err;
+
+	if (!device_is_ready(mic) || !gpio_is_ready_dt(&mic_sel)) {
+		return -ENODEV;
+	}
+	err = gpio_pin_configure_dt(&mic_sel, GPIO_OUTPUT_INACTIVE); /* SEL = LOW */
+	if (err) {
+		return err;
+	}
+	err = i2s_configure(mic, I2S_DIR_RX, &cfg);
+	if (err) {
+		return err;
+	}
+	return i2s_trigger(mic, I2S_DIR_RX, I2S_TRIGGER_START);
+}
+
+/* Measures one block: loudness (peak-to-peak) and pitch (Hz). */
+static void measure_block(const int32_t *samples, size_t count,
+			  uint32_t *level, uint32_t *pitch_hz)
+{
+	int32_t lo = INT32_MAX;
+	int32_t hi = INT32_MIN;
+	int64_t sum = 0;
+
+	/* Pass 1: smallest, biggest and the average (the "middle value"). */
+	for (size_t i = 0; i < count; i++) {
+		if (samples[i] < lo) {
+			lo = samples[i];
+		}
+		if (samples[i] > hi) {
+			hi = samples[i];
+		}
+		sum += samples[i];
+	}
+	int32_t mean = (int32_t)(sum / (int64_t)count);
+	int64_t p2p = (int64_t)hi - lo;  /* 64-bit difference: cannot overflow */
+
+	*level = (p2p > UINT32_MAX) ? UINT32_MAX : (uint32_t)p2p;
+
+	/* Pass 2: count how many times the sound goes from above the average
+	 * to below it, or the other way round. */
+	uint32_t crossings = 0;
+	bool above = samples[0] >= mean;
+
+	for (size_t i = 1; i < count; i++) {
+		bool now_above = samples[i] >= mean;
+
+		if (now_above != above) {
+			crossings++;
+			above = now_above;
+		}
+	}
+	/* crossings per second = crossings x MIC_RATE / count; pitch = that / 2 */
+	*pitch_hz = (uint32_t)((uint64_t)crossings * MIC_RATE / (2 * count));
+}
+
+/* The microphone thread: started by main() once the LEDs are ready. */
+static void mic_thread(void *p1, void *p2, void *p3)
+{
+	int high_in_a_row = 0;  /* blocks in a row that were loud + high */
+	int skip = MIC_SKIP_BLOCKS;
+	int err = mic_start();
+
+	if (err) {
+		printk("Microphone init failed (err %d)\n", err);
+		return; /* no microphone: Button 2 still works */
+	}
+	printk("Microphone started\n");
+
+	for (;;) {
+		void *block;
+		size_t size;
+
+		/* Waits until the hardware has filled the next 50 ms block. */
+		err = i2s_read(mic, &block, &size);
+		if (err) {
+			/* E.g. we were too slow and the RAM blocks ran out: restart. */
+			printk("Microphone read failed (err %d), restarting\n", err);
+			i2s_trigger(mic, I2S_DIR_RX, I2S_TRIGGER_DROP);
+			i2s_trigger(mic, I2S_DIR_RX, I2S_TRIGGER_PREPARE);
+			i2s_trigger(mic, I2S_DIR_RX, I2S_TRIGGER_START);
+			skip = MIC_SKIP_BLOCKS;
+			continue;
+		}
+
+		const int32_t *samples = block;
+		uint32_t level, pitch;
+
+		measure_block(samples, size / sizeof(int32_t), &level, &pitch);
+
+		if (skip == MIC_SKIP_BLOCKS) {
+			/* Raw samples of the first block, to check the format in the log. */
+			printk("Mic raw: %08x %08x %08x %08x\n",
+			       samples[0], samples[1], samples[2], samples[3]);
+		}
+		k_mem_slab_free(&mic_slab, block); /* give the block back to the hardware */
+
+		if (skip > 0) {
+			skip--;
+			continue;
+		}
+
+		if (level > (uint32_t)atomic_get(&mic_max_level)) {
+			atomic_set(&mic_max_level, (atomic_val_t)level);
+			atomic_set(&mic_max_pitch, (atomic_val_t)pitch);
+		}
+
+		if (level >= MIC_LOUD_LEVEL && pitch >= MIC_HIGH_PITCH_HZ) {
+			high_in_a_row++;
+			atomic_inc(&mic_high_blocks);
+		} else {
+			high_in_a_row = 0;
+		}
+
+		/* "==" and not ">=": one scream per whistle, however long it is. */
+		if (high_in_a_row == MIC_WHISTLE_BLOCKS) {
+			printk("High-pitched sound: level %u, pitch %u Hz\n", level, pitch);
+			on_scream("microphone");
+		}
+	}
+}
+
+/* Stack 2048 bytes, priority 7 (below main). SYS_FOREVER_MS: does not start
+ * by itself; main() starts it with k_thread_start(). */
+K_THREAD_DEFINE(mic_tid, 2048, mic_thread, NULL, NULL, NULL, 7, 0, SYS_FOREVER_MS);
+
+/* Called every 2 s: prints what the microphone heard in the last 2 s. */
+static void print_mic_level(void)
+{
+	uint32_t level = (uint32_t)atomic_set(&mic_max_level, 0);
+	uint32_t pitch = (uint32_t)atomic_set(&mic_max_pitch, 0);
+	uint32_t high = (uint32_t)atomic_set(&mic_high_blocks, 0);
+
+	printk("Mic: loudest %u at %u Hz, loud+high blocks %u\n", level, pitch, high);
+}
+
+
+/* ------------------------------------------------------------------------
+ * 7. Real sensor: SW-420 vibration module -> water flow
  * ------------------------------------------------------------------------ */
 
 /* The SW-420 has a small spring switch: while it vibrates, its DO pin goes
@@ -434,7 +642,7 @@ static void update_water(void)
 
 
 /* ------------------------------------------------------------------------
- * 7. Real sensor: DHT11 (temperature + humidity)
+ * 8. Real sensor: DHT11 (temperature + humidity)
  * ------------------------------------------------------------------------ */
 
 /* The DHT11 device declared in boards/nrf52840dk_nrf52840.overlay
@@ -447,12 +655,12 @@ static const struct device *dht = DEVICE_DT_GET(DT_NODELABEL(dht11));
 #define MAX_SENSOR_FAILS 3
 
 /* Last GOOD reading, already in the frame units. */
-static int16_t  temp_x100;     /* °C x 100 */
+static int16_t  temp_x100;     /* Â°C x 100 */
 static uint16_t hum_x100;      /* %RH x 100 */
 static bool     sensor_error = true;  /* flags bit2. true until the first good read */
 
 /* Failed reads in a row. Starts "full" so that, until the first good read,
- * the frame says sensor error instead of sending 0 °C as if it were real. */
+ * the frame says sensor error instead of sending 0 Â°C as if it were real. */
 static int      fails_in_a_row = MAX_SENSOR_FAILS;
 
 /* Statistics for the report (failure rate). */
@@ -516,7 +724,7 @@ static void read_dht(void)
 
 
 /* ------------------------------------------------------------------------
- * 8. Data frame (docs/protocol.md, version 1, little-endian)
+ * 9. Data frame (docs/protocol.md, version 1, little-endian)
  * ------------------------------------------------------------------------ */
 
 /* Sequence number. It only goes up when a frame is really sent,
@@ -561,7 +769,7 @@ static void print_frame(const uint8_t frame[FRAME_LEN])
 
 
 /* ------------------------------------------------------------------------
- * 9. main: init + loop every 2 s
+ * 10. main: init + loop every 2 s
  * ------------------------------------------------------------------------ */
 
 int main(void)
@@ -605,6 +813,9 @@ int main(void)
 		printk("Accelerometer init failed (err %d)\n", err);
 	}
 
+	/* The microphone runs in its own thread (section 6). */
+	k_thread_start(mic_tid);
+
 	err = bt_enable(NULL);
 	if (err) {
 		printk("Bluetooth init failed (err %d)\n", err);
@@ -622,6 +833,7 @@ int main(void)
 		read_dht();
 		update_water();
 		update_posture();
+		print_mic_level();
 
 		if (notify_enabled) {
 			build_frame(frame);

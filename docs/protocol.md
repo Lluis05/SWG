@@ -30,7 +30,7 @@ The nRF52840-DK is a BLE peripheral (GATT server). The phone is the central.
 | 9      | 2    | `hum`       | uint16   | %RH × 100 (real, DHT11) |
 | 11     | 2    | `water`     | uint16   | mL/min (real: SW-420 vibration pulses in the last 2 s × factor; Lab proxy of the Design's pulse flow meter) |
 | 13     | 1    | `posture`   | uint8    | 0 = standing, 1 = lying (real: MPU-9250 accelerometer, lying = tilt > 60° from the position at boot) |
-| 14     | 1    | `flags`     | uint8    | bit0 crush alarm, bit1 low water, bit2 sensor read failed |
+| 14     | 1    | `flags`     | uint8    | bit0 crush alarm (sow lying + loud sound on the ICS-43434 microphone, or Button 2, within 30 s), bit1 low water, bit2 sensor read failed |
 
 Total: 15 bytes.
 
