@@ -51,6 +51,7 @@ function durationText(ms) {
   const hours = Math.floor((minutes % 1440) / 60);
   if (days > 0) return `${days} d ${hours} h`;
   if (hours > 0) return `${hours} h ${minutes % 60} min`;
+  if (minutes === 0) return "less than 1 min";
   return `${minutes} min`;
 }
 

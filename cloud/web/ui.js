@@ -73,7 +73,7 @@ function aiTag() {
   return el("span", { className: "tag ai" }, "Cloud AI");
 }
 
-// kind: ok, warn, crush or none (see .state in style.css)
+// kind: ok, medium, warn, crush or none (see .state in style.css)
 function state(kind, text) {
   return el("span", { className: `state ${kind}` }, text);
 }
@@ -142,7 +142,7 @@ function dayText(day) {
 function riskLabel(risk) {
   if (!risk) return state("none", "Not available");
   if (risk.level === "high") return state("warn", "High");
-  if (risk.level === "medium") return state("none", "Medium");
+  if (risk.level === "medium") return state("medium", "Medium");
   return state("ok", "Low");
 }
 
@@ -157,7 +157,7 @@ function aiNotice(predictions) {
   if (predictions.status === "unavailable") {
     return "The AI model is not answering. The sensor data is not affected.";
   }
-  return `Last run ${dateTimeText(predictions.runAt)}`;
+  return `Last run ${dateTimeText(predictions.runAt)}.`;
 }
 
 // The three results of one sow with their explanation.
