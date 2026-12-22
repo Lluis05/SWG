@@ -140,3 +140,40 @@ td { vertical-align: top; }
   .data-badge { padding-bottom: 6px; }
   .roles { order: 3; width: 100%; margin-left: -12px; }
 }
+
+/* ---- vet.html and admin.html: made for a computer ---- */
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin-bottom: 28px; }
+.controls label { font-size: 14px; color: var(--brown-soft); }
+.controls select { display: block; min-width: 150px; font-size: 16px; color: var(--brown); }
+.controls button { margin-left: auto; }
+.split { display: grid; grid-template-columns: 280px 1fr; gap: 24px 56px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 56px; }
+.split > *, .pair > * { min-width: 0; }
+.chart.tall { height: 290px; }
+#sow-title p { margin-top: 8px; }
+.record { margin: 20px 0; }
+.record div { padding: 9px 0; border-top: 1px solid var(--line); }
+.record dt { font-size: 14px; color: var(--brown-soft); }
+.verdict { font-size: 30px; font-weight: 700; line-height: 1.2; margin: 4px 0; }
+.verdict.ok { color: var(--green); }
+.verdict.warn { color: var(--amber); }
+
+h2 img { display: inline-block; width: 22px; height: 22px; margin-right: 6px; vertical-align: -4px; }
+
+/* Everything on this background comes from the AI. */
+.ai-panel { background: var(--pink-pale); padding: 24px 28px 28px; }
+.ai-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.ai-notice { margin-top: 4px; font-weight: 600; }
+.ai-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 40px; margin-top: 16px; }
+.ai-results ul { margin-top: 4px; }
+
+.heat { margin-top: 12px; table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+.heat th, .heat td { padding: 0; border: 0; height: 16px; font-size: 12px; line-height: 16px; }
+.heat th { font-weight: 400; white-space: nowrap; }
+.heat th:first-child { width: 52px; }
+.heat td { text-align: center; border-radius: 2px; }
+.heat td.none { color: var(--brown-soft); }
+.heat-legend i { display: inline-block; width: 18px; height: 12px; margin-right: 2px; }
+@media (max-width: 860px) {
+  .split, .pair, .ai-results { grid-template-columns: 1fr; }
+}
