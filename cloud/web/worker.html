@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Worker - SowGuard</title>
+  <link rel="icon" href="img/leaf.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top"></header>
+  <main class="worker">
+    <p id="page-error" class="page-error" role="alert" hidden></p>
+    <h1 id="headline">Loading...</h1>
+    <div id="alarms"></div>
+    <section>
+      <h2>All sows</h2>
+      <div id="sows"></div>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="logic.js"></script>
+  <script src="sources.js"></script>
+  <script src="ui.js"></script>
+  <script src="worker.js"></script>
+</body>
+</html>

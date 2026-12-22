@@ -115,3 +115,28 @@ td { vertical-align: top; }
   .role-list a { grid-template-columns: 1fr; padding: 20px 4px; }
   .role-note { padding: 20px 4px; }
 }
+
+/* ---- worker.html: made for a phone ---- */
+.worker { max-width: 620px; padding-top: 20px; }
+.worker h1 { margin-bottom: 16px; }
+.worker button { width: 100%; min-height: 56px; }
+.alarm { padding: 14px 16px 16px; margin-top: 10px; background: var(--amber-pale); }
+.alarm h2 { font-size: 18px; color: var(--amber); }
+.alarm button { margin-top: 12px; }
+.alarm-title { display: flex; align-items: center; gap: 10px; }
+.alarm.crush { background: var(--red); color: #fff; }
+.alarm.crush h2 { font-size: 23px; color: #fff; }
+.alarm.crush .tag, .alarm.crush button { color: #fff; border-color: #fff; }
+.sow { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.sow-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.sow-title h3 { font-size: 19px; }
+.sow-title .state { margin-left: auto; }
+.sow-title div { width: 100%; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; margin: 12px 0 14px; }
+.facts dt { font-size: 14px; color: var(--brown-soft); }
+.facts dd { font-weight: 600; }
+@media (max-width: 480px) {
+  .top-inner { padding: 4px 16px; gap: 0 12px; }
+  .data-badge { padding-bottom: 6px; }
+  .roles { order: 3; width: 100%; margin-left: -12px; }
+}

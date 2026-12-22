@@ -20,7 +20,7 @@ function hoursOf(days, change = {}) {
   const rows = [];
   for (const day of days) {
     for (let hour = 0; hour < 24; hour++) {
-      rows.push({ day, hour, waterL: 1, lyingMin: 30, minutesWithData: 60, ...change });
+      rows.push({ day, hour, waterL: 1, lyingMin: 30, postureChanges: 2, tempAvg: 22, humAvg: 50, minutesWithData: 60, ...change });
     }
   }
   return rows;
@@ -41,6 +41,7 @@ test("time lying: 900 readings of 2 s are 30 minutes", () => {
 test("hours lying per day", () => {
   const [day] = dailyTotals(hoursOf(["2027-01-06"]), ["2027-01-06"], NOW);
   close(day.lyingHours, 12);
+  close(day.changesPerHour, 2);
   assert.strictEqual(day.partial, false);
 });
 

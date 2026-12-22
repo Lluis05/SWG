@@ -132,19 +132,28 @@ function sum(rows, field) {
   return rows.reduce((total, row) => total + row[field], 0);
 }
 
-// One entry per day. litres and lyingHours are null when there is no data.
+// Average of a field, skipping the hours in which it is null.
+function averageOf(rows, field) {
+  return average(rows.map((row) => row[field]).filter((value) => value !== null));
+}
+
+// One entry per day. The values are null when there is no data.
 function dailyTotals(rows, days, now) {
   const today = farmTime(now);
   return days.map((day) => {
     const ofDay = rows.filter((row) => row.day === day && row.minutesWithData > 0);
     const minutesSoFar = day === today.day ? today.hour * 60 + today.minute : 1440;
     const noData = ofDay.length === 0;
+    const minutes = sum(ofDay, "minutesWithData");
     return {
       day,
       litres: noData ? null : sum(ofDay, "waterL"),
       lyingHours: noData ? null : sum(ofDay, "lyingMin") / 60,
+      changesPerHour: noData ? null : sum(ofDay, "postureChanges") / (minutes / 60),
+      tempAvg: averageOf(ofDay, "tempAvg"),
+      humAvg: averageOf(ofDay, "humAvg"),
       // Unfinished day, or a day with gaps: its total cannot be compared.
-      partial: day === today.day || sum(ofDay, "minutesWithData") < minutesSoFar * MIN_COVERAGE,
+      partial: day === today.day || minutes < minutesSoFar * MIN_COVERAGE,
     };
   });
 }
