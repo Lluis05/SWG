@@ -11,83 +11,93 @@
   <header class="top"></header>
   <main>
     <p id="page-error" class="page-error" role="alert" hidden></p>
-    <h1>Farm overview</h1>
+    <div class="page-head">
+      <h1>Farm overview</h1>
+      <div class="toggle-all"><button type="button" id="open-all">Open all</button><button type="button" id="close-all">Close all</button></div>
+    </div>
     <dl id="summary" class="summary"></dl>
 
-    <section>
-      <h2>Sows</h2>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Sow</th><th>State</th><th>Water today</th>
-              <th class="ai-cell">Water anomaly<br><span class="tag ai">Cloud AI</span></th>
-              <th class="ai-cell">Health risk<br><span class="tag ai">Cloud AI</span></th>
-              <th class="ai-cell">Crushing risk<br><span class="tag ai">Cloud AI</span></th>
-            </tr>
-          </thead>
-          <tbody id="sows"></tbody>
-        </table>
+    <details class="section" open>
+      <summary><h2>Sows</h2><span class="hint" id="hint-sows"></span></summary>
+      <div class="section-body">
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Sow</th><th>State</th><th>Water today</th>
+                <th class="ai-cell">Water anomaly<br><span class="tag ai">Cloud AI</span></th>
+                <th class="ai-cell">Health risk<br><span class="tag ai">Cloud AI</span></th>
+                <th class="ai-cell">Crushing risk<br><span class="tag ai">Cloud AI</span></th>
+              </tr>
+            </thead>
+            <tbody id="sows"></tbody>
+          </table>
+        </div>
+        <p id="table-notice" class="soft small below"></p>
       </div>
-      <p id="table-notice" class="soft small below"></p>
-    </section>
-
-    <section class="ai-panel">
-      <div class="ai-head"><h2>AI in the cloud</h2><span class="tag ai">Cloud AI</span></div>
-      <p id="ai-notice" class="ai-notice"></p>
-      <ol class="route">
-        <li>Sensor node</li><li>Phone</li><li>Cloud</li><li class="now">AI model</li><li>This dashboard</li>
-      </ol>
-      <dl id="model" class="model"></dl>
-
-      <div class="ai-chart-head">
-        <h3>Daily water and her normal band</h3>
-        <label>Sow <select id="ai-sow"></select></label>
+    </details>
+    <details class="section ai-panel" open>
+      <summary><h2>AI in the cloud</h2><span class="tag ai">Cloud AI</span><span class="hint" id="hint-ai"></span></summary>
+      <div class="section-body">
+        <p id="ai-notice" class="ai-notice"></p>
+        <ol class="route">
+          <li>Sensor node</li><li>Phone</li><li>Cloud</li><li class="now">AI model</li><li>This dashboard</li>
+        </ol>
+        <details class="sub">
+          <summary><h3>About the model</h3></summary>
+          <dl id="model" class="model"></dl>
+        </details>
+        <details class="sub">
+          <summary><h3>Daily water and her normal band</h3></summary>
+          <label class="ai-sow">Sow <select id="ai-sow"></select></label>
+          <p class="small chart-key">
+            <span><i class="key-line"></i>Water per day</span>
+            <span><i class="key-band"></i>Normal band</span>
+            <span><i class="key-anomaly"></i>Anomaly</span>
+          </p>
+          <div class="chart tall"><canvas id="chart-ai"></canvas></div>
+        </details>
+        <details class="sub">
+          <summary><h3>Results for each sow</h3></summary>
+          <p class="small">
+            Estimate, not a diagnosis. The live crushing alarm is not AI: the sensor node raises it with fixed rules.
+          </p>
+          <div id="ai-list"></div>
+        </details>
       </div>
-      <p class="small chart-key">
-        <span><i class="key-line"></i>Water per day</span>
-        <span><i class="key-band"></i>Normal band</span>
-        <span><i class="key-anomaly"></i>Anomaly</span>
-      </p>
-      <div class="chart tall"><canvas id="chart-ai"></canvas></div>
-
-      <h3 class="ai-list-title">Results for each sow</h3>
-      <p class="small">
-        Estimate, not a diagnosis. The live crushing alarm is not AI: the sensor node raises it with fixed rules.
-      </p>
-      <div id="ai-list"></div>
-    </section>
-
-    <section class="pair">
-      <div>
-        <h2><img src="img/drop.svg" alt="">Water today by sow</h2>
+    </details>
+    <details class="section">
+      <summary><h2><img src="img/drop.svg" alt="">Water today by sow</h2><span class="hint" id="hint-water"></span></summary>
+      <div class="section-body">
         <div class="chart"><canvas id="chart-sows"></canvas></div>
       </div>
-      <div>
-        <h2>Thresholds</h2>
+    </details>
+    <details class="section">
+      <summary><h2>Sensor nodes</h2><span class="hint" id="hint-nodes"></span></summary>
+      <div class="section-body">
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>Node</th><th>Sow</th><th>Connection</th><th>Last reading</th><th>Packets lost, last 10 min</th></tr>
+            </thead>
+            <tbody id="nodes"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+    <details class="section">
+      <summary><h2>Thresholds</h2><span class="hint" id="hint-thresholds">Read only</span></summary>
+      <div class="section-body">
         <p class="soft small">Read only. The node values are constants in its firmware and cannot be changed from here.</p>
         <table>
           <thead><tr><th>Rule</th><th>Value</th><th>Set in</th></tr></thead>
           <tbody id="thresholds"></tbody>
         </table>
       </div>
-    </section>
-
-    <section>
-      <h2>Sensor nodes</h2>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr><th>Node</th><th>Sow</th><th>Connection</th><th>Last reading</th><th>Packets lost, last 10 min</th></tr>
-          </thead>
-          <tbody id="nodes"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="pair">
-      <div>
-        <h2>Manage sows and nodes</h2>
+    </details>
+    <details class="section">
+      <summary><h2>Manage sows and nodes</h2><span class="hint" id="hint-manage">Available when the backend is connected</span></summary>
+      <div class="section-body">
         <p class="needs-backend">Available when the backend is connected</p>
         <fieldset disabled>
           <label>Sow identifier <input type="text" placeholder="sow-06"></label>
@@ -99,8 +109,10 @@
           </div>
         </fieldset>
       </div>
-      <div>
-        <h2>Users and roles</h2>
+    </details>
+    <details class="section">
+      <summary><h2>Users and roles</h2><span class="hint" id="hint-users">Available when the backend is connected</span></summary>
+      <div class="section-body">
         <p class="needs-backend">Available when the backend is connected</p>
         <fieldset disabled>
           <label>Name <input type="text"></label>
@@ -114,7 +126,7 @@
           </div>
         </fieldset>
       </div>
-    </section>
+    </details>
   </main>
   <script src="lib/chart.umd.js"></script>
   <script src="config.js"></script>

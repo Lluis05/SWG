@@ -279,6 +279,7 @@ if (typeof module !== "undefined") {
     HOUR_MS,
     WATER_DROP_PERCENT,
     average,
+    averageOf,
     compareWater,
     cumulativeWater,
     dailyTotals,

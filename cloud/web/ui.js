@@ -13,6 +13,31 @@ function fill(id, ...children) {
   document.getElementById(id).replaceChildren(...children);
 }
 
+// Same as fill(), for lists of <details> that are drawn again on every refresh:
+// what the user had open (and the keyboard focus) stays as it was.
+// Each <details> needs an id.
+function fillKeepingOpen(id, ...children) {
+  const list = document.getElementById(id);
+  const open = [...list.querySelectorAll("details[open]")].map((details) => details.id);
+  const focused = list.contains(document.activeElement)
+    ? document.activeElement.closest("details")?.id
+    : undefined;
+  list.replaceChildren(...children);
+  for (const details of list.querySelectorAll("details")) {
+    details.open = open.includes(details.id);
+    if (details.id === focused) details.querySelector("summary").focus();
+  }
+}
+
+// The "Open all" and "Close all" buttons of the vet and admin pages.
+function setupToggleAll() {
+  const setAll = (open) => {
+    for (const details of document.querySelectorAll("main details")) details.open = open;
+  };
+  document.getElementById("open-all").addEventListener("click", () => setAll(true));
+  document.getElementById("close-all").addEventListener("click", () => setAll(false));
+}
+
 // ---------------------------------------------------------------- Header
 
 function renderHeader(currentPage) {

@@ -46,7 +46,9 @@ function renderSow() {
   renderAi(data.predictions);
   renderDaysNote(totals);
   renderHeatMap(waterGrid(data.rows, days, now));
-  renderAlarms(data.alarms.filter((a) => a.end === null || days.includes(farmTime(a.start).day)));
+  const alarms = data.alarms.filter((a) => a.end === null || days.includes(farmTime(a.start).day));
+  renderAlarms(alarms);
+  renderHints(data, totals, alarms);
 
   drawDailyBars("chart-water", "Water", "litres", totals, "litres");
   drawDailyBars("chart-lying", "Lying", "hours", totals, "lyingHours");
@@ -55,9 +57,36 @@ function renderSow() {
   drawDailyLine("chart-hum", "Humidity", "%", totals, "humAvg", { suggestedMin: 30, suggestedMax: 80 });
 }
 
+// The short text beside each title: what you would see if you open it.
+function renderHints(data, totals, alarms) {
+  const { predictions, sow, water } = data;
+  // Average of the complete days of the period, for example "24.1 L per day".
+  const complete = totals.filter((total) => !total.partial);
+  const mean = (field, decimals, unit) => {
+    const value = averageOf(complete, field);
+    return value === null ? "No data" : `Average ${value.toFixed(decimals)} ${unit}`;
+  };
+  let ai = "Not available";
+  if (predictions.healthRisk) {
+    ai = `Health risk ${predictions.healthRisk.level}, crushing risk ${predictions.crushingRisk?.level ?? "not available"}`;
+  }
+  if (predictions.status === "example") ai += " (example)";
+
+  fill("hint-today", waterCompareText(water));
+  fill("hint-ai", ai);
+  fill("hint-record", sow.deviceId);
+  fill("hint-water", mean("litres", 1, "L per day"));
+  fill("hint-heat", `${totals.length} days`);
+  fill("hint-lying", mean("lyingHours", 1, "h per day"));
+  fill("hint-changes", mean("changesPerHour", 1, "per hour"));
+  fill("hint-temp", mean("tempAvg", 1, "°C"));
+  fill("hint-hum", mean("humAvg", 0, "%"));
+  fill("hint-alarms", alarms.length === 0 ? "None in this period" : `${alarms.length} in this period`);
+}
+
 function renderRecord(data) {
   const { sow } = data;
-  fill("sow-title", el("h1", {}, sow.sowId), el("p", {}, sowTag(sow)), el("p", {}, sowState(data)));
+  fill("sow-title", el("h1", {}, sow.sowId), sowState(data), sowTag(sow));
   const item = (name, value) => el("div", {}, el("dt", {}, name), el("dd", {}, value));
   fill(
     "record",
@@ -87,7 +116,6 @@ function renderWaterToday(data, now) {
 }
 
 function renderAi(predictions) {
-  fill("ai-tag", aiTag());
   fill("ai-notice", aiNotice(predictions));
   const available = predictions.status !== "unavailable";
   fill("ai-results", available ? aiResults(predictions) : "");
@@ -184,5 +212,6 @@ sowSelect.addEventListener("change", renderSow);
 periodSelect.addEventListener("change", renderSow);
 document.getElementById("export").addEventListener("click", exportCsv);
 
+setupToggleAll();
 renderHeader("vet.html");
 startPage(HISTORY_DAYS, REFRESH_SECONDS, render);

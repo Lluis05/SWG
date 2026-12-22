@@ -15,6 +15,20 @@ function render(newFarm) {
   fill("nodes", ...farm.map(nodeRow));
   drawWaterBySow("chart-sows", farm);
   renderAi(loaded);
+  renderHints(loaded);
+}
+
+// The short text beside each title: what you would see if you open it.
+function renderHints(loaded) {
+  const withAlarm = loaded.filter((data) => data.activeAlarms.length > 0).length;
+  const offline = loaded.filter((data) => !isConnected(data.latest, new Date())).length;
+  const litres = loaded.map((data) => data.water.today).filter((value) => value !== null);
+  const total = litres.reduce((a, b) => a + b, 0);
+  const isExample = loaded.some((data) => data.predictions.status === "example");
+  fill("hint-sows", withAlarm === 0 ? "No active alarms" : `${withAlarm} with an active alarm`);
+  fill("hint-ai", `${loaded.filter(hasHighRisk).length} at high risk${isExample ? " (example)" : ""}`);
+  fill("hint-water", litres.length === 0 ? "No data" : `${total.toFixed(0)} L in total`);
+  fill("hint-nodes", offline === 0 ? "All connected" : `${offline} disconnected`);
 }
 
 // ---------------------------------------------------------------- Farm
@@ -176,6 +190,7 @@ function drawAiChart() {
 
 aiSowSelect.addEventListener("change", drawAiChart);
 
+setupToggleAll();
 renderHeader("admin.html");
 renderThresholds();
 startPage(HISTORY_DAYS, REFRESH_SECONDS, render);

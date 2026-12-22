@@ -15,8 +15,8 @@ function render(farm) {
 
   const failed = farm.filter((data) => data.error).length;
   document.getElementById("headline").textContent = headline(sorted, failed);
-  fill("alarms", ...sorted.map(alarmBlock));
-  fill("sows", ...farm.map(sowBlock));
+  fillKeepingOpen("alarms", ...sorted.map(alarmBlock));
+  fillKeepingOpen("sows", ...farm.map(sowBlock));
 }
 
 function headline(active, failed) {
@@ -38,37 +38,43 @@ function alarmDetail({ data, alarm }) {
   return "";
 }
 
+// Crushing is always fully visible. The other alarms show sow, type and time,
+// and open to see what to do.
 function alarmBlock(item) {
   const { data, alarm } = item;
-  const crush = alarm.type === "crush";
-  const duration = durationText(Date.now() - new Date(alarm.start));
-  return el(
-    "article",
-    { className: crush ? "alarm crush" : "alarm" },
-    el(
-      "div",
-      { className: "alarm-title" },
-      crush ? el("img", { src: "img/alert.svg", alt: "", width: 30, height: 30 }) : "",
-      el("h2", {}, `${data.sow.sowId}: ${alarmName(alarm).toLowerCase()}`)
-    ),
+  const title = `${data.sow.sowId}: ${alarmName(alarm).toLowerCase()}`;
+  const duration = `For ${durationText(Date.now() - new Date(alarm.start))} `;
+  const body = [
     el("p", {}, alarmDetail(item)),
-    el("p", {}, `For ${duration} `, sowTag(data.sow)),
     alarm.attendedBy
       ? el("p", {}, `Attended by ${alarm.attendedBy}`)
-      : backendButton("Mark as attended")
+      : backendButton("Mark as attended"),
+  ];
+  if (alarm.type === "crush") {
+    const icon = el("img", { src: "img/alert.svg", alt: "", width: 30, height: 30 });
+    return el(
+      "article",
+      { className: "alarm crush" },
+      el("div", { className: "alarm-title" }, icon, el("h2", {}, title)),
+      el("p", {}, duration, sowTag(data.sow)),
+      ...body
+    );
+  }
+  return el(
+    "details",
+    { className: "alarm", id: `alarm-${alarm.id}` },
+    el("summary", {}, el("div", {}, el("h2", {}, title), el("p", {}, duration, sowTag(data.sow)))),
+    ...body
   );
 }
 
+// Closed: name and state. Open: all the values.
 function sowBlock(data) {
   const { sow, latest } = data;
-  const title = el(
-    "div",
-    { className: "sow-title" },
-    el("h3", {}, sow.sowId),
-    sowState(data),
-    el("div", {}, sowTag(sow))
-  );
-  if (data.error) return el("article", { className: "sow" }, title, el("p", {}, data.error));
+  const title = el("summary", {}, el("h3", {}, sow.sowId), sowState(data));
+  const block = (...body) =>
+    el("details", { className: "sow", id: `details-${sow.sowId}` }, title, el("p", {}, sowTag(sow)), ...body);
+  if (data.error) return block(el("p", {}, data.error));
 
   const connected = isConnected(latest, new Date());
   // Without a connection the last values are old, so we do not show them.
@@ -76,10 +82,7 @@ function sowBlock(data) {
   const climate = (text) => (connected && latest.sensorError ? "Sensor error" : value(text));
 
   const fact = (name, text) => el("div", {}, el("dt", {}, name), el("dd", {}, text));
-  return el(
-    "article",
-    { className: "sow" },
-    title,
+  return block(
     el(
       "dl",
       { className: "facts" },

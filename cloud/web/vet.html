@@ -24,73 +24,82 @@
     <p id="page-error" class="page-error" role="alert" hidden></p>
 
     <div id="content" hidden>
-      <div class="split">
-        <div>
-          <div id="sow-title"></div>
-          <dl id="record" class="record"></dl>
-          <div id="record-edit"></div>
-        </div>
-        <div>
-          <h2><img src="img/drop.svg" alt="">Water vs. her own normal</h2>
+      <div class="page-head">
+        <div id="sow-title" class="sow-head"></div>
+        <div class="toggle-all"><button type="button" id="open-all">Open all</button><button type="button" id="close-all">Close all</button></div>
+      </div>
+
+      <details class="section" open>
+        <summary><h2><img src="img/drop.svg" alt="">Water vs. her own normal</h2><span class="hint" id="hint-today"></span></summary>
+        <div class="section-body">
           <p id="water-verdict" class="verdict"></p>
           <p id="water-detail" class="soft small"></p>
           <div class="chart tall"><canvas id="chart-today"></canvas></div>
         </div>
-      </div>
-
-      <section class="ai-panel">
-        <div class="ai-head">
-          <h2>What the AI sees in this sow</h2>
-          <span id="ai-tag"></span>
+      </details>
+      <details class="section ai-panel">
+        <summary><h2>What the AI sees in this sow</h2><span class="tag ai">Cloud AI</span><span class="hint" id="hint-ai"></span></summary>
+        <div class="section-body">
+          <p id="ai-notice" class="ai-notice"></p>
+          <p class="small">Estimate, not a diagnosis.</p>
+          <div id="ai-results"></div>
         </div>
-        <p id="ai-notice" class="ai-notice"></p>
-        <p class="small">Estimate, not a diagnosis.</p>
-        <div id="ai-results"></div>
-      </section>
-
-      <section class="pair">
-        <div>
-          <h2>Daily water intake</h2>
+      </details>
+      <details class="section">
+        <summary><h2>Sow record</h2><span class="hint" id="hint-record"></span></summary>
+        <div class="section-body">
+          <dl id="record" class="record"></dl>
+          <div id="record-edit"></div>
+        </div>
+      </details>
+      <details class="section">
+        <summary><h2>Daily water intake</h2><span class="hint" id="hint-water"></span></summary>
+        <div class="section-body">
           <p id="days-note" class="soft small"></p>
           <div class="chart"><canvas id="chart-water"></canvas></div>
         </div>
-        <div>
-          <h2>Water by hour of day</h2>
+      </details>
+      <details class="section">
+        <summary><h2>Water by hour of day</h2><span class="hint" id="hint-heat"></span></summary>
+        <div class="section-body">
           <p id="heat-legend" class="soft small heat-legend"></p>
           <table id="heat" class="heat"></table>
         </div>
-      </section>
-
-      <section class="pair">
-        <div>
-          <h2>Hours lying per day</h2>
+      </details>
+      <details class="section">
+        <summary><h2>Hours lying per day</h2><span class="hint" id="hint-lying"></span></summary>
+        <div class="section-body">
           <div class="chart"><canvas id="chart-lying"></canvas></div>
         </div>
-        <div>
-          <h2>Posture changes per hour</h2>
+      </details>
+      <details class="section">
+        <summary><h2>Posture changes per hour</h2><span class="hint" id="hint-changes"></span></summary>
+        <div class="section-body">
           <div class="chart"><canvas id="chart-changes"></canvas></div>
         </div>
-      </section>
-
-      <section class="pair">
-        <div>
-          <h2>Temperature, daily average</h2>
+      </details>
+      <details class="section">
+        <summary><h2>Temperature, daily average</h2><span class="hint" id="hint-temp"></span></summary>
+        <div class="section-body">
           <div class="chart"><canvas id="chart-temp"></canvas></div>
         </div>
-        <div>
-          <h2>Humidity, daily average</h2>
+      </details>
+      <details class="section">
+        <summary><h2>Humidity, daily average</h2><span class="hint" id="hint-hum"></span></summary>
+        <div class="section-body">
           <div class="chart"><canvas id="chart-hum"></canvas></div>
         </div>
-      </section>
-
-      <section>
-        <h2>Alarm history</h2>
-        <p class="soft small">Crushing alarms come from fixed rules in the sensor node, not from the AI.</p>
-        <table>
-          <thead><tr><th>Type</th><th>Start</th><th>Duration</th><th>Attended</th></tr></thead>
-          <tbody id="alarms"></tbody>
-        </table>
-      </section>
+      </details>
+      <details class="section">
+        <summary><h2>Alarm history</h2><span class="hint" id="hint-alarms"></span></summary>
+        <div class="section-body">
+          <p class="soft small">Crushing alarms come from fixed rules in the sensor node, not from the AI.</p>
+          <table>
+            <thead><tr><th>Type</th><th>Start</th><th>Duration</th><th>Attended</th></tr></thead>
+            <tbody id="alarms"></tbody>
+          </table>
+        </div>
+      </details>
     </div>
   </main>
   <script src="lib/chart.umd.js"></script>

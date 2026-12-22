@@ -228,6 +228,7 @@ class MockSource {
     if (percent !== null) {
       const side = percent < 0 ? "below" : "above";
       explanation = `Water intake ${Math.abs(percent)}% ${side} her 7-day average`;
+      if (percent === 0) explanation = "Water intake equal to her 7-day average";
     }
     result.waterAnomaly = { anomalous: water.drop, deviationPercent: percent, explanation };
     result.healthRisk = { level: "low", factors: ["Water intake close to her normal"] };

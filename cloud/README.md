@@ -14,6 +14,9 @@ Double-click `web/index.html`. It needs no server, no installation and no intern
 - **Veterinarian**: one sow over 7, 14 or 30 days, and CSV export.
 - **Admin**: the whole farm, the Cloud AI panel and the sensor nodes.
 
+Each title opens and closes its section (HTML `<details>`), and the text beside it
+sums up what is inside. Crushing alarms are always fully visible.
+
 **There is no login.** Choosing a role only changes what you see. It is not access
 control: anyone who can open the web can open the three pages.
 
