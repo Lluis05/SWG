@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 159">
+  <!-- far legs -->
+  <path fill="#c9837c" d="M88 112h22l-3 46H91zM196 112h22l-3 46h-16z"/>
+  <!-- tail -->
+  <path fill="none" stroke="#c9837c" stroke-width="6" stroke-linecap="round" d="M40 72c-16-2-22-16-12-20s12 12 0 14"/>
+  <!-- body, belly shadow -->
+  <path fill="#e8a9a3" d="M36 84c0-38 38-56 92-56 40 0 66 4 86 18 14 10 18 24 16 42-3 30-34 46-98 46-62 0-96-12-96-50z"/>
+  <path fill="#d9938c" d="M44 108c20 14 52 16 92 16 42 0 74-6 90-24-8 24-40 34-94 34-46 0-78-6-88-26z"/>
+  <!-- near legs and hooves -->
+  <path fill="#e8a9a3" d="M58 108h28l-4 50H64zM168 112h28l-4 46h-18z"/>
+  <path fill="#b98a63" d="M63 150h20l-1 9H64zM172 150h20l-1 9h-18zM91 151h17l-1 8H91zM198 151h17l-1 8h-15z"/>
+  <!-- head -->
+  <path fill="#e8a9a3" d="M196 52c14-16 40-14 54 2 8 9 11 18 22 24 8 4 9 20 2 26-8 7-24 6-34 8-24 4-44-4-50-22-4-14-2-28 6-38z"/>
+  <path fill="#d9938c" d="M268 77c9 2 12 8 12 15s-4 14-11 14-9-7-9-15 3-15 8-14z"/>
+  <path fill="#4a3426" d="M269 86h3v5h-3zM269 95h3v5h-3z"/>
+  <path fill="none" stroke="#a9635c" stroke-width="3" stroke-linecap="round" d="M236 103c8 2 14 1 20-2"/>
+  <circle cx="240" cy="72" r="4" fill="#4a3426"/>
+  <!-- ear -->
+  <path fill="#c9837c" d="M202 40c14-4 28 4 32 16 2 8-2 16-6 20-12-6-26-18-26-36z"/>
+</svg>
