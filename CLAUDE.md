@@ -18,14 +18,14 @@ Device → BLE → Edge (phone) → Internet → Cloud (backend + DB + web dashb
   - All sensors are real: temperature/humidity DFR0067 (DHT11), water flow SW-420 (vibration sensor, Lab proxy; Design uses a pulse flow meter), posture MPU-9250 (I2C), piglet scream ICS-43434 (I2S microphone, Lab: loud + high-pitched sound; Design: a classifier). Pins: `firmware/README.md`.
   - Button 2 = scream by hand (demo backup), Button 4 = simulated DHT11 failure. Buttons 1 and 3 are not used.
   - Firmware framework: nRF Connect SDK (Zephyr), based on the `peripheral_lbs` sample. Do not use Arduino BLE (the course guide says its BLE library is broken since 2024).
-- **Edge**: Flutter mobile app. Scans by our Service UUID, connects via GATT, enables notifications (CCCD), shows data, raises a push alarm on crushing events, forwards data to the cloud.
-- **Cloud**: free tier / free tools only. Web dashboard done with simulated data (`cloud/web/`). Backend, storage and the ML model: TODO.
+- **Edge**: Flutter mobile app. Scans by our Service UUID, connects via GATT, enables notifications (CCCD), shows data, raises a push alarm on crushing events, forwards data to the cloud (MQTT, one message every 30 s).
+- **Cloud**: Azure for Students, free tiers only. IoT Hub F1 → Azure Function (Python) → Cosmos DB → HTTP functions (API) → web (`cloud/web/`). AI model: random forest that predicts the litres of water of each hour. Infrastructure with Terraform.
 
 ## Repo layout
 ```
 firmware/   nRF52840 code
 app/        Flutter edge app
-cloud/      backend, DB config, web dashboard, ML
+cloud/      terraform/ (infrastructure), functions/ (backend and API), ml/ (AI model), web/ (dashboard), tests/
 docs/       protocol.md, edge-app.md (how the Flutter app works), test evidence (docs/evidence/), course PDFs + markdown versions (docs/course/)
 ```
 
@@ -43,12 +43,13 @@ docs/       protocol.md, edge-app.md (how the Flutter app works), test evidence 
 - Report 2 (backend + frontend + code zip/GitHub): 10/01/2027
 - Required report structure: see `docs/course/IoT-lab-guide.md` (includes per-layer testing, end-to-end testing and test evidence — keep logs/screenshots in `docs/evidence/`).
 
-## Current status (22 Dec 2026)
+## Current status (25 Dec 2026)
 - **Edge app (`app/`)**: done. Tested end to end with the real board on 4 Nov (Xiaomi phone, 0 % loss). Full explanation (architecture, every file, BLE sequence, reconnection, integration checklist for the firmware, open points): **read `docs/edge-app.md` before touching the app or the firmware's BLE side.**
 - **Firmware (`firmware/`)**: steps 2 to 6 done, all in `main`. Own GATT service + UUID advertised, no security, 15-byte frame every 2 s, `seq` only increments on a successful send. Crush alarm if a scream is heard ≤ 30 s after lying down; low-water flag < 200 mL/min; LED1 connected, LED2 alarm, LED3 lying, LED4 running. Step 4: real DHT11 on P0.03 (overlay in `firmware/boards/`); many single reads fail (~20 % in Nov, ~65 % with the wiring of 14 Dec, accepted), handled by repeating the last good value and flagging bit2 only after 3 failures in a row, plus a 400–500 ms connection interval (phone accepts 480 ms). Step 5 (23 Nov): real water (SW-420) and posture (MPU-9250; the standing position is taken at boot). Step 6 (14 Dec): real microphone (ICS-43434). Step log in Spanish: `docs/setup-log.md` (§14–18).
 - **Dart interface change**: `ReadingSource` now also has `start()` and `stop()` (recorded in `docs/protocol.md`; accepted by Lluís on 4 Nov).
 - **Flutter on Lluís's PC**: `~/development/flutter` (3.47.9), Android SDK `~/Android/Sdk`, JDK 17. His Xiaomi blocks `adb install`/`flutter run` (no SIM for "Install via USB"): build the APK, `adb push` it to `/sdcard/Download/` and install it by hand on the phone (see `docs/setup-log.md` §10).
-- **Cloud (`cloud/`)**: web done (`cloud/web/`: worker, vet and admin pages, plain HTML/CSS/JS + Chart.js, opens with a double click). Data is simulated and the AI results are labelled examples until `apiUrl` is set in `config.js`. **Read `cloud/README.md` first.** API formats: `docs/protocol.md` §2, a PROPOSAL pending agreement. Backend, database and ML model: not started.
+- **Cloud (`cloud/`)**: web done (`cloud/web/`: worker, vet and admin pages, plain HTML/CSS/JS + Chart.js, opens with a double click). Data is simulated and the AI results are labelled examples until `apiUrl` is set in `config.js`. Backend, AI model and Terraform written on 25 Dec, **not deployed yet**. **Read `cloud/README.md` first.** Formats: `docs/protocol.md` §2, pending agreement of the three (the phone uses MQTT and not `POST /readings`).
+- **Edge → Cloud (`app/lib/cloud/`)**: written on 25 Dec, **not compiled or tested yet**. The certificate of the phone goes in `app/assets/certs/` and never to GitHub.
 
 ## Commands
 ### App (run from `app/`)
@@ -68,5 +69,6 @@ It also builds and flashes from the Windows PC (SDK in `C:\ncs`): see `firmware/
 ### Cloud
 ```
 cd cloud/web && node --test   # tests of the web calculations
+cd cloud && python3 -m pytest # tests of the backend, Python 3.11 or newer
 ```
-Open `cloud/web/index.html` with a double click. Backend: TODO, technology not chosen yet.
+Open `cloud/web/index.html` with a double click. The steps to deploy are in `cloud/README.md`.

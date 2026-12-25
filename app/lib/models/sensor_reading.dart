@@ -24,6 +24,29 @@ class SensorReading {
     required this.sensorError,
   });
 
+  /// The reading for the cloud, with the names of docs/protocol.md section 2.
+  /// The board has no clock so we add the time of the phone.
+  Map<String, dynamic> toJson(String deviceId, DateTime receivedAt) {
+    // Without the microseconds, like 2027-01-07T10:30:00.000Z
+    final time = DateTime.fromMillisecondsSinceEpoch(
+      receivedAt.millisecondsSinceEpoch,
+      isUtc: true,
+    );
+    return {
+      'deviceId': deviceId,
+      'receivedAt': time.toIso8601String(),
+      'seq': seq,
+      'timestampMs': timestampMs,
+      'tempC': tempC,
+      'humidity': humidity,
+      'waterMlMin': waterMlMin,
+      'lying': lying,
+      'crushAlarm': crushAlarm,
+      'lowWater': lowWater,
+      'sensorError': sensorError,
+    };
+  }
+
   /// Handy for logs (test evidence for the report).
   @override
   String toString() =>

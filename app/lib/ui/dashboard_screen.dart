@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../cloud/cloud_sender.dart';
 import '../models/packet_stats.dart';
 import '../models/sensor_reading.dart';
 import '../sources/ble_source.dart';
@@ -24,6 +25,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   ReadingSource? _source;
   StreamSubscription<SensorReading>? _readingSub;
   StreamSubscription<bool>? _connectedSub;
+  CloudSender? _cloud; // sends the readings to Azure
 
   bool _live = false; // false = simulated data, true = real board
   bool _connected = false;
@@ -41,6 +43,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _readingSub?.cancel();
     _connectedSub?.cancel();
     _source?.stop();
+    _cloud?.stop();
     super.dispose();
   }
 
@@ -50,13 +53,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     await _readingSub?.cancel();
     await _connectedSub?.cancel();
     await _source?.stop();
+    _cloud?.stop();
     if (!mounted) return;
 
     // 2. Create the new one and reset the screen.
     final ReadingSource source = live ? BleSource() : MockSource();
+    // The simulated data has another name so it never mixes with the real data
+    final cloud = CloudSender(live ? 'node-01' : 'node-fake');
     setState(() {
       _live = live;
       _source = source;
+      _cloud = cloud;
       _connected = false;
       _last = null;
       _stats = PacketStats();
@@ -64,6 +71,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     // 3. Listen BEFORE start(), so we do not miss the first events.
     _readingSub = source.readings.listen((reading) {
+      cloud.add(reading);
       setState(() {
         _last = reading;
         _stats.add(reading.seq);
@@ -103,6 +111,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           _ConnectionRow(live: _live, connected: _connected),
+          const SizedBox(height: 4),
+          _CloudRow(status: _cloud?.status ?? ''),
           const SizedBox(height: 12),
 
           // Red banner: the most important thing on the screen.
@@ -168,6 +178,24 @@ class _ConnectionRow extends StatelessWidget {
         Icon(icon, color: color),
         const SizedBox(width: 8),
         Expanded(child: Text(text)),
+      ],
+    );
+  }
+}
+
+/// One line telling if the readings are reaching the cloud.
+class _CloudRow extends StatelessWidget {
+  final String status;
+
+  const _CloudRow({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Icon(Icons.cloud_upload_outlined, color: AppColors.barnGreen),
+        const SizedBox(width: 8),
+        Expanded(child: Text(status)),
       ],
     );
   }

@@ -128,7 +128,7 @@ function backendButton(label) {
     "button",
     { type: "button", disabled: true },
     label,
-    el("small", {}, "Available when the backend is connected")
+    el("small", {}, "Not available in this version")
   );
 }
 

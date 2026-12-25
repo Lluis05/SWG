@@ -1,0 +1,5 @@
+azure-functions
+azure-cosmos==4.17.2
+scikit-learn==1.9.1
+joblib==1.6.0
+tzdata

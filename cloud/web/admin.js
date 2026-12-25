@@ -124,8 +124,8 @@ function renderThresholds() {
     ["Low water flow", "below 200 mL/min", "Node firmware"],
     ["Lying down", "tilt over 60°", "Node firmware"],
     ["Crushing alarm", "loud, high sound within 30 s of lying down", "Node firmware"],
-    ["Drinking less than her normal", `${WATER_DROP_PERCENT}% below 7-day average (demo value)`, "Web"],
-    ["Node disconnected", "no reading for 1 minute", "Web"],
+    ["Drinking less than her normal", `${WATER_DROP_PERCENT}% below 7-day average (demo value)`, "Cloud and web"],
+    ["Node disconnected", "no reading for 1 minute", "Cloud and web"],
   ];
   fill("thresholds", ...rules.map((rule) => el("tr", {}, ...rule.map((text) => el("td", {}, text)))));
 }

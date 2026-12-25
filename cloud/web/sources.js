@@ -340,12 +340,14 @@ function isSimulated(sow) {
 }
 
 function sourceFor(sow) {
+  // node-fake is the app without the board. It is simulated but it comes from the cloud
+  if (sow.deviceId === "node-fake") return apiSource;
   return isSimulated(sow) ? mockSource : apiSource;
 }
 
 async function loadSows() {
   if (!usingApi()) return mockSource.getSows();
-  const fromApi = (await apiSource.getSows()).filter((sow) => !sow.simulated);
+  const fromApi = await apiSource.getSows();
   return [...fromApi, ...SIMULATED_SOWS.filter((sow) => sow.simulated)];
 }
 

@@ -58,19 +58,44 @@ abstract class ReadingSource {      // two implementations:
 
 ## 2. Edge → Cloud → Web
 
-> **PROPOSAL, pending agreement of the three members.** Nothing of this section
-> is implemented in a backend yet. The web (`cloud/web/`) already uses these
-> formats with simulated data.
+> **Pending agreement of the three members.** Change of 25 Dec 2026: the backend is
+> written (`cloud/functions/`) and the phone sends the readings with MQTT and not
+> with `POST /readings`. The JSON of the reading is the same as before.
 
-Protocol: HTTP REST with JSON. All the times are UTC in ISO 8601
-(`2027-01-07T10:30:00.000Z`). The web converts them to farm time (Europe/Madrid).
+The phone sends the data with MQTT and the web asks for it with HTTP REST. Both use
+JSON. All the times are UTC in ISO 8601 (`2027-01-07T10:30:00.000Z`). The web
+converts them to farm time (Europe/Madrid).
 
 `sowId` is the animal and `deviceId` is the node in her crate. They are separate
 because a node can be moved to another sow.
 
-### Reading (phone → cloud, and cloud → web)
+### Sending data (phone → cloud)
 
-`POST /readings` sends one reading or a list of them.
+The phone saves the readings in a list and sends the whole list every 30 s, so a
+normal message has 15 readings. When a crushing alarm starts it sends the list at
+that moment and does not wait.
+
+| Item | Value |
+|---|---|
+| Server | Azure IoT Hub, port 8883 |
+| Protocol | MQTT 3.1.1 over TLS |
+| Client ID | `gw-lab-01`, the name of the phone in the hub |
+| User name | `<hub>.azure-devices.net/gw-lab-01/?api-version=2021-04-12` |
+| Password | None. The phone uses an X.509 certificate |
+| Topic | `devices/gw-lab-01/messages/events/` |
+| QoS | 1, the hub confirms each message |
+| Payload | JSON list of readings, compressed with gzip |
+| Without internet | The phone keeps the last hour (1800 readings) and sends it later, 300 readings in each message |
+
+We send lists and compress them because the free hub accepts 8000 messages per day and
+counts every 0.5 KB as one message. With the readings that the board sent on 4 Nov, 15
+readings are 3.1 KB of JSON and only 0.4 KB with gzip. One message every 30 s is 2880
+per day.
+
+MQTT with QoS 1 can deliver the same message twice. The backend ignores the readings
+that are not newer than the last one it has.
+
+### Reading (phone → cloud, and cloud → web)
 
 ```json
 {
@@ -90,7 +115,7 @@ because a node can be moved to another sow.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `deviceId` | string | Node that sent the frame |
+| `deviceId` | string | Node that sent the frame. `node-01` is the real board and `node-fake` is the app with simulated data |
 | `receivedAt` | string | When the phone received it (the node has no clock) |
 | `seq` ... `sensorError` | | Same fields and units as `SensorReading` (section 1) |
 
@@ -114,6 +139,8 @@ A month of raw readings is 1.3 million rows per sow, so the web uses hourly rows
 ```json
 [{ "sowId": "sow-01", "deviceId": "node-01", "simulated": false }]
 ```
+- While the app is sending simulated data the list also has `sow-fake` with
+  `node-fake` and `simulated` true. This is only to test without the board.
 
 `GET /stats/hourly`
 ```json
@@ -150,33 +177,51 @@ A month of raw readings is 1.3 million rows per sow, so the web uses hourly rows
 | `type` | Starts when | Ends when |
 |---|---|---|
 | `crush` | `crushAlarm` becomes true (rule in the firmware, not AI) | it becomes false |
-| `sensor` | `sensorError` becomes true | it becomes false |
+| `sensor` | all the readings of a message (30 s) have `sensorError` | the next message has a good reading |
 | `offline` | no reading for 1 minute | a reading arrives |
 | `water` | water today is 25 % or more under the average of the 7 days before, until the same time of day | it is not |
 
 `end` is `null` while the alarm is active. The 25 % is a demo value, not a
 veterinary reference. The web has the same numbers in `logic.js`
-(`WATER_DROP_PERCENT`, `OFFLINE_AFTER_MS`): change both.
+(`WATER_DROP_PERCENT`, `OFFLINE_AFTER_MS`) and the backend in `water.py` (`DROP`) and
+`ingest.py` (`OFFLINE_SECONDS`): change both.
+
+The DHT11 fails many single reads with the present wiring, so one reading with
+`sensorError` is not an alarm.
 
 `GET /predictions`
 ```json
 {
-  "model": { "name": "TODO", "version": "TODO", "trainedWith": "TODO" },
+  "model": {
+    "name": "Random forest, litres of water expected in each hour",
+    "version": "1",
+    "trainedWith": "2121 hours of 3 simulated healthy sows"
+  },
   "runAt": "2027-01-07T10:00:00.000Z",
-  "readingsAnalysed": 302400,
+  "readingsAnalysed": 41850,
   "waterAnomaly": {
     "anomalous": true,
     "deviationPercent": -32,
-    "explanation": "Water intake 32% below her 7-day average"
+    "explanation": "Water intake 32% below the expected for these hours"
   },
-  "healthRisk": { "level": "high", "factors": ["Drinks less every day"] },
-  "crushingRisk": { "level": "low", "factors": ["Few posture changes"] },
-  "waterBand": [{ "day": "2027-01-06", "low": 20.8, "high": 31.2, "anomalous": false }]
+  "healthRisk": { "level": "medium", "factors": ["Drinks 32% less than a normal sow"] },
+  "crushingRisk": {
+    "level": "low",
+    "factors": ["0 crushing alarms in the last 24 hours", "1.0 posture changes per hour"]
+  },
+  "waterBand": [{ "day": "2027-01-06", "low": 19.7, "high": 32.8, "anomalous": false }]
 }
 ```
 - `level` is `low`, `medium` or `high`. A result is `null` when there is not enough data.
 - `waterBand`: one entry per farm day of the last 30, normal range in litres.
-- The values above only show the format. No model is trained yet.
+- The three results use the hours of the last 24 with at least 30 minutes of data.
+- The model gives the litres that a normal sow drinks in one hour from the hour of the
+  day, the temperature and the humidity. `waterAnomaly`, `healthRisk` and `waterBand`
+  compare the real water with it.
+- `crushingRisk` is not the model. It is a rule with the crushing alarms and the posture
+  changes of the last 24 hours.
+- The model is trained with **simulated** sows because we do not have data of real sows.
+  The levels are demo values.
 
 ### Writing data (web → cloud)
 

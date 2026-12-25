@@ -17,9 +17,8 @@ The app is the **Edge layer** of SowGuard. It runs on an Android phone and:
 1. connects to the nRF52840-DK over BLE,
 2. receives one 15-byte frame every 2 s (notifications),
 3. decodes it into readable values,
-4. shows them on screen and raises visible alarms (crushing, low water).
-
-Forwarding data to the cloud is **not** implemented yet (Report 2).
+4. shows them on screen and raises visible alarms (crushing, low water),
+5. sends them to the cloud every 30 s with MQTT (added on 25 Dec for Report 2, see §6.8).
 
 > Lab uses a phone as the edge; Design uses a fixed farm gateway.
 > Lab uses BLE with one node; Design uses a Thread mesh with several nodes per pen.
@@ -33,7 +32,7 @@ Forwarding data to the cloud is **not** implemented yet (Report 2).
 | `MockSource` (fake data) | Done, runs on a real phone (Samsung S25 FE, Android 16) |
 | Dashboard UI | Done, works with `MockSource` |
 | `BleSource` (real board) | Written, compiles, **not tested yet**: the board still runs the unmodified Nordic `peripheral_lbs` sample, which does not advertise our UUID |
-| Edge → Cloud | Not started (Report 2) |
+| Edge → Cloud (`CloudSender`) | Written on 25 Dec, **not compiled or tested on a phone yet** |
 
 `flutter test` → `All tests passed!` (13 tests).
 
@@ -43,6 +42,7 @@ Forwarding data to the cloud is **not** implemented yet (Report 2).
 |-----------|--------|-------|
 | Framework | Flutter (Dart), Android only | Developed with Flutter stable 3.47.9 on Linux Mint (Lenovo T480) |
 | BLE library | `flutter_blue_plus` (2.x, exact version in `app/pubspec.lock`) | Central role only. FlutterBluePlus License: free for educational use. Since 2.x, `connect()` requires `license: License.free` |
+| MQTT library | `mqtt_client` (10.14 or newer) | Added for Report 2. Only Dart code, MIT licence. It accepts a client certificate, which is what IoT Hub needs |
 | Android | `minSdk` ≥ 21 (Flutter default), target SDK 36 | BLE does not work in the Android emulator: always use a real phone |
 | Package | `sowguard`, applicationId `cat.uab.sowguard` | Created with `flutter create --project-name sowguard --org cat.uab --platforms android .` |
 
@@ -63,6 +63,9 @@ on BLE. `MockSource` and `BleSource` both implement it and produce the same
 `SensorReading` objects, so the UI works identically with fake and real data. The
 "Real board" switch in the app bar swaps one for the other at runtime.
 
+`DashboardScreen` also gives every reading to `CloudSender`, which sends them to Azure
+IoT Hub with MQTT.
+
 ## 5. Files and responsibilities
 
 ```
@@ -75,12 +78,16 @@ app/
     sources/mock_source.dart     Fake readings every 2 s, 80 s demo cycle
     sources/ble_source.dart      Real board: scan, connect, notify, reconnect
     sources/frame_decoder.dart   decodeFrame(): 15 bytes -> SensorReading
+    cloud/cloud_config.dart      Address of the hub and name of the phone
+    cloud/cloud_sender.dart      Sends the readings to the cloud
     ui/app_colors.dart           All colours
     ui/dashboard_screen.dart     The only screen
   test/
     frame_decoder_test.dart      Decoder tests on fixed byte arrays
     packet_stats_test.dart       Packet loss counter tests
-  android/app/src/main/AndroidManifest.xml   BLE permissions added (see §8)
+    reading_json_test.dart       Test of the JSON for the cloud
+  assets/certs/                  Certificate and key of the phone (secret, not in GitHub)
+  android/app/src/main/AndroidManifest.xml   BLE and internet permissions added (see §8)
 ```
 
 `test/widget_test.dart` from the Flutter template was deleted (it tested the
@@ -177,6 +184,26 @@ as a **board reboot** (seq restarted at 0) and not counted.
 - State is kept with plain `setState` + stream subscriptions (no state
   management library), so it is easy to explain.
 
+### 6.8 `CloudSender` (cloud/cloud_sender.dart)
+Sends the readings to the cloud. The format is in `protocol.md`, section 2.
+
+1. The screen gives it every reading with `add()`. `toJson()` adds the name of the node
+   and the time of the phone, because the node has no clock.
+2. The readings wait in a list. Every 30 s a timer sends the list in one message (300
+   readings at most). If a crushing alarm starts it sends the list at that moment.
+3. The first time it opens the connection with IoT Hub using the certificate of
+   `assets/certs/`. The connection stays open for the next messages.
+4. The message is JSON compressed with gzip and it is sent with QoS 1. When the hub
+   confirms it, the readings are removed from the list.
+5. If something fails, the readings stay in the list and it tries again 30 s later. It
+   keeps the last hour (1800 readings).
+
+`node-01` is the real board and `node-fake` is the simulated data, so they never mix in the
+cloud. When the source changes, the readings that were not sent are lost.
+
+The screen has a new line with the state, for example "Cloud: 15 readings sent". The logs
+start with `CLOUD:`.
+
 ## 7. Integration contract with the firmware
 
 For `BleSource` to find and read the board, the firmware **must**:
@@ -223,7 +250,10 @@ One-time setup (already done on Pol's T480; repeat on any new machine):
    `BLUETOOTH_SCAN` (neverForLocation), `BLUETOOTH_CONNECT`, plus legacy
    `BLUETOOTH`, `BLUETOOTH_ADMIN`, `ACCESS_FINE_LOCATION` (≤ API 30) and
    `ACCESS_COARSE_LOCATION` (≤ API 28). flutter_blue_plus asks for the runtime
-   permission ("Nearby devices") itself when scanning starts.
+   permission ("Nearby devices") itself when scanning starts. `INTERNET` is for the cloud.
+4. For the cloud, the certificate of the phone and the address of the hub. The steps are in
+   [`../cloud/README.md`](../cloud/README.md). Without them the app works the same but it
+   says "Cloud: no connection".
 
 Commands (from `app/`):
 ```
@@ -238,6 +268,7 @@ Per-layer (Edge) tests already in place:
 - `frame_decoder_test.dart`: normal frame, negative temperature, crush while lying,
   low water + sensor error, max seq/timestamp, too short, too long, unknown version.
 - `packet_stats_test.dart`: no loss, gap, wrap-around, loss across wrap-around, reboot.
+- `reading_json_test.dart`: names, units and time format of the JSON for the cloud.
 
 Integration tests to run once the firmware is ready (evidence goes to `docs/evidence/`):
 
@@ -248,12 +279,14 @@ Integration tests to run once the firmware is ready (evidence goes to `docs/evid
 | Reconnection | Reset the board / move out of range and back; app must reconnect alone (retry every 3 s) | `BLE: disconnected … reconnecting` + `notifications enabled` in the log |
 | Sensor failure | Unplug the DHT11; tiles must show "Sensor error" | Screenshot |
 | Alarms | Button 1 (lying) + Button 2 (scream) → red banner | Screenshot |
+| Cloud | Wait 30 s and compare the last `seq` of the app with `/readings` of the API | `CLOUD: sent` lines + screenshot of the web |
+| Cloud without internet | Turn on airplane mode with Bluetooth on for 5 minutes, then turn it off | The app says how many readings are waiting and later all of them are in the web |
 
 ## 10. Known limitations / TODO
 
-- No Edge → Cloud forwarding yet (protocol + JSON schema still TODO in `protocol.md`).
-  Note for Report 2: `timestamp` is ms since boot, so the edge must add wall-clock
-  time when forwarding.
+- The readings that wait for the cloud are only in memory. If the app is closed without
+  internet they are lost.
+- The key of the certificate is inside the APK, so the APK must not be shared.
 - Alarms are on-screen banners only; no system push notification.
 - No history/chart of past readings (stretch goal).
 - If the user denies the Bluetooth permission or keeps Bluetooth off, the app
@@ -276,3 +309,6 @@ Integration tests to run once the firmware is ready (evidence goes to `docs/evid
   Gradle/Java warning, harmless.
 - **"Real board" stays in "Searching…":** the board is not advertising our service
   UUID (see §7), or Bluetooth/permissions are off on the phone.
+- **"Cloud: no connection":** look for `CLOUD: error` in the log. The network may block port
+  8883 (try with mobile data), the files of `assets/certs/` may be missing or `hubHost` may
+  be wrong.

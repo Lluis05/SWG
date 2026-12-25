@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1310 536" width="1310" height="536" font-family="Inter, Arial, Helvetica, sans-serif">
+<title>SowGuard architecture</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#262626"/></marker></defs>
+<rect width="1310" height="536" fill="#ffffff"/>
+<rect x="10" y="10" width="390" height="392" rx="14" fill="#fbf4e6" stroke="#8a5a00" stroke-width="1.5"/>
+<text x="26" y="39" font-size="19" font-weight="700" fill="#8a5a00" text-anchor="start">Device</text>
+<rect x="510" y="10" width="210" height="178" rx="14" fill="#e9f1ee" stroke="#2f5d50" stroke-width="1.5"/>
+<text x="526" y="39" font-size="19" font-weight="700" fill="#2f5d50" text-anchor="start">Edge</text>
+<rect x="510" y="218" width="210" height="276" rx="14" fill="#f1f1f1" stroke="#5a5a5a" stroke-width="1.5"/>
+<text x="526" y="247" font-size="19" font-weight="700" fill="#5a5a5a" text-anchor="start">Users</text>
+<rect x="840" y="10" width="460" height="516" rx="14" fill="#eaf2fa" stroke="#1f5a94" stroke-width="1.5"/>
+<text x="856" y="39" font-size="19" font-weight="700" fill="#1f5a94" text-anchor="start">Cloud (Azure)</text>
+<rect x="24" y="54" width="196" height="70" rx="8" fill="#ffffff" stroke="#8a5a00" stroke-width="1.5"/>
+<text x="122.0" y="84.5" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">DHT11</text>
+<text x="122.0" y="106.5" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Temperature, humidity</text>
+<path d="M220 89 H243" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<rect x="24" y="139" width="196" height="70" rx="8" fill="#ffffff" stroke="#8a5a00" stroke-width="1.5"/>
+<text x="122.0" y="169.5" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">SW-420</text>
+<text x="122.0" y="191.5" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Water flow</text>
+<path d="M220 174 H243" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<rect x="24" y="224" width="196" height="70" rx="8" fill="#ffffff" stroke="#8a5a00" stroke-width="1.5"/>
+<text x="122.0" y="254.5" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">MPU-9250</text>
+<text x="122.0" y="276.5" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Posture</text>
+<path d="M220 259 H243" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<rect x="24" y="309" width="196" height="70" rx="8" fill="#ffffff" stroke="#8a5a00" stroke-width="1.5"/>
+<text x="122.0" y="339.5" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">ICS-43434</text>
+<text x="122.0" y="361.5" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Microphone</text>
+<path d="M220 344 H243" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<rect x="246" y="54" width="140" height="325" rx="8" fill="#ffffff" stroke="#8a5a00" stroke-width="1.5"/>
+<text x="316" y="166" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">nRF52840-DK</text>
+<text x="316" y="190" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Firmware in C</text>
+<text x="316" y="212" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">with Zephyr</text>
+<text x="316" y="234" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle"></text>
+<text x="316" y="256" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">It decides the</text>
+<text x="316" y="278" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">crushing alarm</text>
+<rect x="522" y="54" width="186" height="100" rx="8" fill="#ffffff" stroke="#2f5d50" stroke-width="1.5"/>
+<text x="615.0" y="89.0" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">Flutter app</text>
+<text x="615.0" y="111.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Android phone</text>
+<text x="615.0" y="133.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Shows data, alarms</text>
+<rect x="522" y="262" width="186" height="218" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.5"/>
+<text x="615.0" y="324.5" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">Web dashboard</text>
+<text x="615.0" y="346.5" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Worker, veterinarian</text>
+<text x="615.0" y="368.5" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">and admin</text>
+<text x="615.0" y="390.5" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle"></text>
+<text x="615.0" y="412.5" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">HTML, JavaScript</text>
+<text x="615.0" y="434.5" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">and Chart.js</text>
+<rect x="856" y="54" width="200" height="100" rx="8" fill="#ffffff" stroke="#1f5a94" stroke-width="1.5"/>
+<text x="956.0" y="89.0" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">IoT Hub</text>
+<text x="956.0" y="111.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Receives the</text>
+<text x="956.0" y="133.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">messages</text>
+<rect x="1084" y="54" width="200" height="100" rx="8" fill="#ffffff" stroke="#1f5a94" stroke-width="1.5"/>
+<text x="1184.0" y="89.0" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">save_data</text>
+<text x="1184.0" y="111.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Azure Function</text>
+<text x="1184.0" y="133.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">(Python)</text>
+<rect x="1084" y="194" width="200" height="100" rx="8" fill="#ffffff" stroke="#1f5a94" stroke-width="1.5"/>
+<text x="1184.0" y="229.0" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">Cosmos DB</text>
+<text x="1184.0" y="251.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Readings, hours</text>
+<text x="1184.0" y="273.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">and alarms</text>
+<rect x="856" y="194" width="200" height="100" rx="8" fill="#ffffff" stroke="#1f5a94" stroke-width="1.5"/>
+<text x="956.0" y="229.0" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">API</text>
+<text x="956.0" y="251.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">5 Azure Functions</text>
+<text x="956.0" y="273.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">(Python)</text>
+<rect x="856" y="350" width="200" height="100" rx="8" fill="#ffffff" stroke="#1f5a94" stroke-width="1.5"/>
+<text x="956.0" y="395.5" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">Web files</text>
+<text x="956.0" y="417.5" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Storage account</text>
+<rect x="1084" y="350" width="200" height="100" rx="8" fill="#fbeae7" stroke="#a3493a" stroke-width="1.5"/>
+<text x="1184.0" y="385.0" font-size="18" font-weight="700" fill="#262626" text-anchor="middle">AI model</text>
+<text x="1184.0" y="407.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Random forest</text>
+<text x="1184.0" y="429.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">Normal water per hour</text>
+<text x="1070" y="496" font-size="16.5" font-weight="400" fill="#1f5a94" text-anchor="middle">Terraform creates the services of this box</text>
+<path d="M386 104.0 H519" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<text x="455" y="92.0" font-size="16.5" font-weight="700" fill="#262626" text-anchor="middle">BLE</text>
+<text x="455" y="128.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">15 bytes</text>
+<text x="455" y="149.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">every 2 s</text>
+<path d="M708 104.0 H853" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<text x="780" y="92.0" font-size="16.5" font-weight="700" fill="#262626" text-anchor="middle">MQTT + TLS</text>
+<text x="780" y="128.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">JSON list</text>
+<text x="780" y="149.0" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">every 30 s</text>
+<path d="M1056 104.0 H1081" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<path d="M1184.0 154 V191" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<path d="M1084 244.0 H1059" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<path d="M1184.0 350 V324 H956.0 V297" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<path d="M856 272 H711" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<text x="780" y="260" font-size="16.5" font-weight="700" fill="#262626" text-anchor="middle">HTTPS</text>
+<text x="780" y="296" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">JSON</text>
+<path d="M856 412 H711" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)" stroke-dasharray="7 5"/>
+<text x="780" y="400" font-size="16.5" font-weight="700" fill="#262626" text-anchor="middle">HTTPS</text>
+<text x="780" y="436" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="middle">HTML, JS</text>
+<path d="M26 448 H76" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)"/>
+<text x="88" y="454" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="start">Data of the sow</text>
+<path d="M26 482 H76" fill="none" stroke="#262626" stroke-width="2" marker-end="url(#a)" stroke-dasharray="7 5"/>
+<text x="88" y="488" font-size="16.5" font-weight="400" fill="#4d4d4d" text-anchor="start">Files of the web</text>
+</svg>

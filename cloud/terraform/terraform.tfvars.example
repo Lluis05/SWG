@@ -1,0 +1,3 @@
+# Copy this file as terraform.tfvars and write your ID
+# You can see it with the command az account show --query id -o tsv
+subscription_id = "00000000-0000-0000-0000-000000000000"

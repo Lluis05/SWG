@@ -11,16 +11,18 @@ fixed farm gateway, and simulated data wherever we have no real sensor
 
 ## Architecture
 ```
-nRF52840-DK  --BLE notify-->  Flutter app (Android)  --Internet-->  Cloud
-(firmware/)                   (app/)                                (cloud/)
+nRF52840-DK  --BLE notify-->  Flutter app (Android)  --MQTT-->  Azure  --HTTP-->  Web
+(firmware/)                   (app/)                            (cloud/)          (cloud/web/)
 ```
+
+![Architecture](docs/architecture.png)
 
 ## Repo layout
 | Folder      | Content                                                   | Owner     |
 |-------------|-----------------------------------------------------------|-----------|
 | `firmware/` | nRF Connect SDK (Zephyr) code for the nRF52840-DK         | Lluís     |
 | `app/`      | Flutter edge app: BLE layer + dashboard UI                | Member 2 (BLE), Member 3 (UI) |
-| `cloud/`    | Backend, database, web dashboard, ML (Report 2)           | TODO      |
+| `cloud/`    | Terraform, backend, AI model and web dashboard (Report 2) | Pol (backend), Lluís (web) |
 | `docs/`     | `protocol.md` (BLE frame + edge→cloud format), course guide, test evidence | All |
 
 The BLE frame and UUIDs are frozen in [`docs/protocol.md`](docs/protocol.md).
