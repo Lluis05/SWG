@@ -23,18 +23,18 @@ The app is the **Edge layer** of SowGuard. It runs on an Android phone and:
 > Lab uses a phone as the edge; Design uses a fixed farm gateway.
 > Lab uses BLE with one node; Design uses a Thread mesh with several nodes per pen.
 
-## 2. Status (4 Nov 2026)
+## 2. Status (29 Dec 2026)
 
 | Item | Status |
 |------|--------|
 | Decoder (15 bytes → `SensorReading`) | Done, 8 unit tests passing |
 | Packet loss counter (`seq`) | Done, 5 unit tests passing |
 | `MockSource` (fake data) | Done, runs on a real phone (Samsung S25 FE, Android 16) |
-| Dashboard UI | Done, works with `MockSource` |
-| `BleSource` (real board) | Written, compiles, **not tested yet**: the board still runs the unmodified Nordic `peripheral_lbs` sample, which does not advertise our UUID |
-| Edge → Cloud (`CloudSender`) | Written on 25 Dec, **not compiled or tested on a phone yet** |
+| Dashboard UI | Done, works with `MockSource` and `BleSource` |
+| `BleSource` (real board) | Done, tested with the real board on 4 Nov (Xiaomi phone, 0 frames lost). Logs and screenshots in `docs/evidence/` |
+| Edge → Cloud (`CloudSender`) | Written on 25 Dec, compiles since 29 Dec, **not tested with the real IoT Hub yet** |
 
-`flutter test` → `All tests passed!` (13 tests).
+`flutter test` → `All tests passed!` (14 tests: 8 decoder, 5 packet loss, 1 JSON).
 
 ## 3. Tech stack
 
@@ -208,19 +208,17 @@ start with `CLOUD:`.
 
 For `BleSource` to find and read the board, the firmware **must**:
 
-- [ ] Advertise the service UUID `5781a4a8-0001-41a3-b91f-baa566bff75f`
-      (advertising data or scan response). The current sample advertises the LBS UUID,
-      so the app will stay in "Searching…" until this changes.
-- [ ] Expose the data characteristic `5781a4a8-0002-41a3-b91f-baa566bff75f` with
+- [x] Advertise the service UUID `5781a4a8-0001-41a3-b91f-baa566bff75f`
+      (advertising data or scan response).
+- [x] Expose the data characteristic `5781a4a8-0002-41a3-b91f-baa566bff75f` with
       **Notify** (and its CCCD).
-- [ ] Have **no security**: no pairing/bonding (decided 28 Oct). The sample has
-      `BT_LBS_SECURITY_ENABLED` on by default (passkey); it must be off/removed.
-- [ ] Send **exactly 15 bytes** per notification, layout of `protocol.md`
+- [x] Have **no security**: no pairing/bonding (decided 28 Oct).
+- [x] Send **exactly 15 bytes** per notification, layout of `protocol.md`
       version 1, little-endian, every 2 s.
-- [ ] Increment `seq` by 1 per frame (uint16, wraps at 65535).
-- [ ] `timestamp` = ms since boot (uint32).
-- [ ] Set the flags bits as defined (bit0 crush, bit1 low water, bit2 sensor read failed).
-- [ ] Optionally rename the device (currently `Nordic_LBS`). The app does not
+- [x] Increment `seq` by 1 per frame (uint16, wraps at 65535).
+- [x] `timestamp` = ms since boot (uint32).
+- [x] Set the flags bits as defined (bit0 crush, bit1 low water, bit2 sensor read failed).
+- [x] Optionally rename the device (now `SowGuard`). The app does not
       filter by name, only by UUID.
 
 **Open points to agree (TODO, not decided):**
@@ -234,10 +232,11 @@ For `BleSource` to find and read the board, the firmware **must**:
 - Note: with the DHT11 the Zephyr driver gives whole numbers only, so `temp` and
   `hum` are always multiples of 100 (e.g. 2400 = 24.00 °C).
 - ~~Crush window N~~ **Decided 4 Nov:** a scream counts up to 30 s after lying
-  down; the alarm clears when the sow stands up (Button 1).
+  down; the alarm clears when the sow stands up (accelerometer; Button 1 is not used
+  since 23 Nov).
 - ~~Low-water threshold~~ **Decided 4 Nov:** bit1 is set when water < 200 mL/min
-  (simulated base 400 ± 15 mL/min, Button 3 starts a drop of 20 mL/min every 2 s).
-  Demo values, not real measurements.
+  (SW-420 vibration sensor since 23 Nov; Button 3 is not used). The threshold is a
+  demo value.
 
 ## 8. Setup, run, test
 
@@ -278,7 +277,7 @@ Integration tests to run once the firmware is ready (evidence goes to `docs/evid
 | Packet loss | Leave it running N minutes, read "Link quality" | Screenshot of the counters |
 | Reconnection | Reset the board / move out of range and back; app must reconnect alone (retry every 3 s) | `BLE: disconnected … reconnecting` + `notifications enabled` in the log |
 | Sensor failure | Unplug the DHT11; tiles must show "Sensor error" | Screenshot |
-| Alarms | Button 1 (lying) + Button 2 (scream) → red banner | Screenshot |
+| Alarms | Tilt the accelerometer more than 60° (lying) + whistle within 30 s, or Button 2 as backup → red banner | Screenshot |
 | Cloud | Wait 30 s and compare the last `seq` of the app with `/readings` of the API | `CLOUD: sent` lines + screenshot of the web |
 | Cloud without internet | Turn on airplane mode with Bluetooth on for 5 minutes, then turn it off | The app says how many readings are waiting and later all of them are in the web |
 
