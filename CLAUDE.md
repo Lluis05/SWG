@@ -49,7 +49,7 @@ docs/       protocol.md, edge-app.md (how the Flutter app works), test evidence 
 - **Dart interface change**: `ReadingSource` now also has `start()` and `stop()` (recorded in `docs/protocol.md`; accepted by Lluís on 4 Nov).
 - **Flutter on Lluís's PC**: `~/development/flutter` (3.47.9), Android SDK `~/Android/Sdk`, JDK 17. His Xiaomi blocks `adb install`/`flutter run` (no SIM for "Install via USB"): build the APK, `adb push` it to `/sdcard/Download/` and install it by hand on the phone (see `docs/setup-log.md` §10).
 - **Cloud (`cloud/`)**: web done (`cloud/web/`: worker, vet and admin pages, plain HTML/CSS/JS + Chart.js, opens with a double click). Data is simulated and the AI results are labelled examples until `apiUrl` is set in `config.js`. Backend, AI model and Terraform written on 25 Dec, **not deployed yet**. **Read `cloud/README.md` first.** Formats: `docs/protocol.md` §2, pending agreement of the three (the phone uses MQTT and not `POST /readings`).
-- **Edge → Cloud (`app/lib/cloud/`)**: written on 25 Dec, **not compiled or tested yet**. The certificate of the phone goes in `app/assets/certs/` and never to GitHub.
+- **Edge → Cloud (`app/lib/cloud/`)**: written on 25 Dec, compiles since 29 Dec, **not tested with the real IoT Hub yet**. The certificate of the phone goes in `app/assets/certs/` and never to GitHub.
 
 ## Commands
 ### App (run from `app/`)
