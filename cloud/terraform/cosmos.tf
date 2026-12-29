@@ -2,7 +2,7 @@
 resource "azurerm_cosmosdb_account" "cosmos" {
   name                = "cosmos-${local.name}"
   resource_group_name = azurerm_resource_group.rg.name
-  location            = azurerm_resource_group.rg.location
+  location            = var.cosmos_location
   offer_type          = "Standard"
   kind                = "GlobalDocumentDB"
   free_tier_enabled   = true
@@ -12,7 +12,7 @@ resource "azurerm_cosmosdb_account" "cosmos" {
   }
 
   geo_location {
-    location          = azurerm_resource_group.rg.location
+    location          = var.cosmos_location
     failover_priority = 0
   }
 }
