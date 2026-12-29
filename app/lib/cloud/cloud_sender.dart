@@ -23,6 +23,7 @@ class CloudSender {
   late final Timer _timer;
   bool _sending = false;
   bool _crushBefore = false;
+  bool _crushWaiting = false; // a new crushing alarm that is not sent yet
   int _sent = 0;
 
   CloudSender(this.deviceId) {
@@ -40,6 +41,7 @@ class CloudSender {
 
     // A new crushing alarm is urgent so we send it now
     if (reading.crushAlarm && !_crushBefore) {
+      _crushWaiting = true;
       _send();
     }
     _crushBefore = reading.crushAlarm;
@@ -54,6 +56,7 @@ class CloudSender {
   Future<void> _send() async {
     if (_sending || _pending.isEmpty) return;
     _sending = true;
+    _crushWaiting = false;
 
     // One message has 10 minutes of readings at most
     final batch = _pending.take(300).toList();
@@ -88,6 +91,12 @@ class CloudSender {
       _client = null;
     }
     _sending = false;
+
+    // An alarm started while we were sending, so we send again now
+    // The timer is not active if this sender was stopped
+    if (_crushWaiting && _timer.isActive) {
+      _send();
+    }
   }
 
   /// Opens the connection with the hub if it is not open.

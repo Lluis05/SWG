@@ -190,7 +190,8 @@ Sends the readings to the cloud. The format is in `protocol.md`, section 2.
 1. The screen gives it every reading with `add()`. `toJson()` adds the name of the node
    and the time of the phone, because the node has no clock.
 2. The readings wait in a list. Every 30 s a timer sends the list in one message (300
-   readings at most). If a crushing alarm starts it sends the list at that moment.
+   readings at most). If a crushing alarm starts it sends the list at that moment, or
+   just after the message that it is sending.
 3. The first time it opens the connection with IoT Hub using the certificate of
    `assets/certs/`. The connection stays open for the next messages.
 4. The message is JSON compressed with gzip and it is sent with QoS 1. When the hub
