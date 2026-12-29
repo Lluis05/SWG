@@ -104,6 +104,8 @@ az storage blob upload-batch --account-name $STORAGE --source web --destination 
 `terraform output` (from `cloud/terraform/`) shows all these values again. The address of
 the web is `web_url`.
 
+**To stop it and start it again** without deleting anything, see [`START_STOP.md`](START_STOP.md).
+
 **To delete everything** at the end of the project, run `terraform destroy`.
 
 ## Check that it works
