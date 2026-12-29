@@ -255,14 +255,14 @@ class MockSource {
     return result;
   }
 
-  // Example band: 20 % around the average of the 7 days before.
+  // Example band: WATER_DROP_PERCENT around the average of the 7 days before.
   exampleBand(rows, now) {
     const totals = dailyTotals(rows, lastDays(now, 38), now);
     return totals.slice(7).map((total, i) => {
       const before = totals.slice(i, i + 7).filter((t) => t.litres !== null && !t.partial);
       const normal = average(before.map((t) => t.litres));
-      const low = normal * 0.8;
-      const high = normal * 1.2;
+      const low = normal * (1 - WATER_DROP_PERCENT / 100);
+      const high = normal * (1 + WATER_DROP_PERCENT / 100);
       const complete = total.litres !== null && !total.partial;
       return {
         day: total.day,
