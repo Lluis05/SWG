@@ -140,3 +140,22 @@ def test_health_risk_says_what_the_water_does():
     assert ai.health_risk(-50) == {"level": "high", "factors": ["Drinks 50% less than a normal sow"]}
     assert ai.health_risk(143) == {"level": "low", "factors": ["Drinks 143% more than a normal sow"]}
     assert ai.health_risk(10) == {"level": "low", "factors": ["Water intake close to normal"]}
+
+
+def test_without_any_water_there_is_no_health_risk(monkeypatch):
+    now = datetime.now(timezone.utc)
+    hour = {"hourStart": now.isoformat(), "waterL": 0, "readings": 1800, "goodReadings": 1800,
+            "tempSum": 39600, "humSum": 99000, "postureChanges": 0}
+    database.to_text.side_effect = lambda time: time.astimezone(timezone.utc).isoformat()
+    database.get_hours.return_value = [hour]
+    database.get_alarms.return_value = []
+    # The model is fake: it always expects 1 litre per hour
+    monkeypatch.setattr(ai, "expected_litres", lambda rows: [1] * len(rows))
+
+    result = ai.predict("node-01")
+    assert result["waterAnomaly"]["anomalous"] is True
+    assert result["waterAnomaly"]["explanation"] == "No water measured. Check the drinker and the sensor"
+    assert result["healthRisk"] is None
+
+    hour["waterL"] = 0.5
+    assert ai.predict("node-01")["healthRisk"]["level"] == "high"

@@ -54,7 +54,11 @@ def predict(device_id):
     if recent:
         percent = water_difference(recent)
         result["waterAnomaly"] = water_anomaly(percent)
-        result["healthRisk"] = health_risk(percent)
+        if sum(hour["waterL"] for hour in recent) > 0:
+            result["healthRisk"] = health_risk(percent)
+        else:
+            # Maybe the sensor or the drinker is broken, so we do not judge the health of the sow
+            result["waterAnomaly"]["explanation"] = "No water measured. Check the drinker and the sensor"
         result["crushingRisk"] = crushing_risk(device_id, recent, yesterday, now)
     return result
 

@@ -213,6 +213,8 @@ The DHT11 fails many single reads with the present wiring, so one reading with
 }
 ```
 - `level` is `low`, `medium` or `high`. A result is `null` when there is not enough data.
+- If no water at all was measured, `waterAnomaly` says to check the drinker and the sensor
+  and `healthRisk` is `null`: it can be a broken sensor and not a sick sow.
 - `waterBand`: one entry per farm day of the last 30, normal range in litres.
 - The three results use the hours of the last 24 with at least 30 minutes of data.
 - The model gives the litres that a normal sow drinks in one hour from the hour of the
