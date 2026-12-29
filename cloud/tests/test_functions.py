@@ -12,8 +12,10 @@ import pytest
 # A fake database that only remembers what we ask it to save
 database = MagicMock()
 sys.modules["database"] = database
+sys.modules["joblib"] = MagicMock()  # the tests do not open the model
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "functions"))
 
+import ai
 import ingest
 import water
 
@@ -132,3 +134,9 @@ def test_no_water_alarm_when_data_is_missing():
     # Today has 5 hours without data so we cannot compare
     database.get_hours.return_value = hours_of_a_week(1, 0.7)[5:]
     assert water.drinks_less("node-01", "2027-01-07T12:00:00.000Z") is False
+
+
+def test_health_risk_says_what_the_water_does():
+    assert ai.health_risk(-50) == {"level": "high", "factors": ["Drinks 50% less than a normal sow"]}
+    assert ai.health_risk(143) == {"level": "low", "factors": ["Drinks 143% more than a normal sow"]}
+    assert ai.health_risk(10) == {"level": "low", "factors": ["Water intake close to normal"]}

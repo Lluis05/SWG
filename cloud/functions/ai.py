@@ -89,6 +89,8 @@ def health_risk(percent):
         level = "high"
     if percent <= -25:
         return {"level": level, "factors": [f"Drinks {abs(percent)}% less than a normal sow"]}
+    if percent >= 25:
+        return {"level": level, "factors": [f"Drinks {percent}% more than a normal sow"]}
     return {"level": level, "factors": ["Water intake close to normal"]}
 
 
