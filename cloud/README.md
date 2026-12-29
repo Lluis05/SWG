@@ -2,8 +2,8 @@
 
 | Part | Folder | State |
 |---|---|---|
-| Infrastructure in Azure | `terraform/` | Written, not deployed yet |
-| Backend and API | `functions/` | Written, tested on a PC with the readings that the board sent on 4 Nov |
+| Infrastructure in Azure | `terraform/` | Deployed on 29 Dec 2026 in the subscription of Lluís |
+| Backend and API | `functions/` | Deployed on 29 Dec, tested with simulated readings (`node-fake`). Not tested with the real board yet |
 | Database | Azure Cosmos DB | Created by `terraform/` |
 | AI model | `ml/` | Trained with simulated sows |
 | Web | `web/` | Done |
@@ -127,6 +127,10 @@ If something fails:
   portal, in Application Insights, section Failures.
 - **`Could not load the data` in the web.** Check `apiUrl`. It ends in `/api`. The first
   request after a while is slow because the function was asleep.
+- **`terraform apply` says that the region is not allowed.** Each subscription allows only some
+  regions. In ours only `switzerlandnorth` has IoT Hub. Change `location`.
+- **`terraform apply` says "high demand" for Cosmos DB.** The region is full. Delete the failed
+  account with `az cosmosdb delete` and change `cosmos_location`.
 - **`terraform apply` says that there is already a free one.** Each subscription can have
   only one free IoT Hub and one free Cosmos DB. Delete the old one first.
 
