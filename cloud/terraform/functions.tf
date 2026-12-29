@@ -59,6 +59,10 @@ resource "azurerm_function_app_flex_consumption" "api" {
   instance_memory_in_mb  = 2048
   maximum_instance_count = 40
 
+  # Requests that one instance answers at the same time. In Python the default is 1, so each
+  # page of the web opened several instances and the first request of each one is slow
+  http_concurrency = 16
+
   app_settings = {
     COSMOS_CONN = azurerm_cosmosdb_account.cosmos.primary_sql_connection_string
 
