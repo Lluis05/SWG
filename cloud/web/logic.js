@@ -2,7 +2,6 @@
 // "node --test". The input is the JSON described in docs/protocol.md, section 2.
 
 const FARM_TIME_ZONE = "Europe/Madrid"; // the API uses UTC, the pages farm time
-const SECONDS_PER_READING = 2; // the node sends one frame every 2 s
 const OFFLINE_AFTER_MS = 60 * 1000; // no reading for 1 minute = disconnected
 const WATER_DROP_PERCENT = 25; // demo value, NOT a veterinary reference
 const MIN_COVERAGE = 0.9; // a day needs 90 % of its minutes to be compared
@@ -57,46 +56,9 @@ function durationText(ms) {
 
 // ---------------------------------------------------------------- Raw readings
 
-// waterMlMin is a flow. Each reading stands for 2 seconds of that flow:
-// mL/min x 2 s / 60 = mL, and / 1000 = litres.
-function litresFromReadings(readings) {
-  let litres = 0;
-  for (const reading of readings) {
-    litres += (reading.waterMlMin * SECONDS_PER_READING) / 60 / 1000;
-  }
-  return litres;
-}
-
-function minutesLying(readings) {
-  return (readings.filter((r) => r.lying).length * SECONDS_PER_READING) / 60;
-}
-
-// How many times the sow lay down or stood up.
-function postureChanges(readings) {
-  let changes = 0;
-  for (let i = 1; i < readings.length; i++) {
-    if (readings[i].lying !== readings[i - 1].lying) changes++;
-  }
-  return changes;
-}
-
 function average(numbers) {
   if (numbers.length === 0) return null;
   return numbers.reduce((sum, n) => sum + n, 0) / numbers.length;
-}
-
-// One hour of raw readings -> one row of GET /stats/hourly.
-// The pages do not call this: it is the reference for the future backend.
-function summarizeHour(readings) {
-  const good = readings.filter((r) => !r.sensorError); // on error temp and hum are 0
-  return {
-    waterL: litresFromReadings(readings),
-    lyingMin: minutesLying(readings),
-    postureChanges: postureChanges(readings),
-    tempAvg: average(good.map((r) => r.tempC)),
-    humAvg: average(good.map((r) => r.humidity)),
-    minutesWithData: (readings.length * SECONDS_PER_READING) / 60,
-  };
 }
 
 // Same rule as app/lib/models/packet_stats.dart.
@@ -288,12 +250,8 @@ if (typeof module !== "undefined") {
     hourHasData,
     isConnected,
     lastDays,
-    litresFromReadings,
-    minutesLying,
     packetStats,
-    postureChanges,
     sortAlarms,
-    summarizeHour,
     toCsv,
     waterGrid,
     withFarmTime,

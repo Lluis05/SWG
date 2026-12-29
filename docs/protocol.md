@@ -159,7 +159,7 @@ A month of raw readings is 1.3 million rows per sow, so the web uses hourly rows
   of data is shown as "No data", never as 0 L.
 - `tempAvg` and `humAvg` skip the readings with `sensorError`. `null` if there are none.
 - The current hour is included, with the data until now.
-- Reference code: `summarizeHour()` in `cloud/web/logic.js`.
+- Reference code: `add_reading()` in `cloud/functions/ingest.py`.
 
 `GET /alarms`
 ```json

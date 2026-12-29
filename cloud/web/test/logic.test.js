@@ -6,14 +6,6 @@ Object.assign(globalThis, logic); // sources.js uses these functions as globals
 const { MockSource, SIMULATED_SOWS } = require("../sources.js");
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
-const reading = (values) => ({
-  waterMlMin: 0,
-  lying: false,
-  tempC: 22,
-  humidity: 50,
-  sensorError: false,
-  ...values,
-});
 
 // Hourly rows for some farm days: 1 litre per hour, 30 minutes lying.
 function hoursOf(days, change = {}) {
@@ -28,33 +20,11 @@ function hoursOf(days, change = {}) {
 
 const NOW = new Date("2027-01-07T11:30:00Z"); // 12:30 at the farm
 
-test("litres from the flow: 1 minute at 600 mL/min is 0.6 L", () => {
-  close(litresFromReadings(Array(30).fill(reading({ waterMlMin: 600 }))), 0.6);
-  assert.strictEqual(litresFromReadings([]), 0);
-});
-
-test("time lying: 900 readings of 2 s are 30 minutes", () => {
-  const readings = [...Array(900).fill(reading({ lying: true })), ...Array(900).fill(reading())];
-  close(minutesLying(readings), 30);
-});
-
 test("hours lying per day", () => {
   const [day] = dailyTotals(hoursOf(["2027-01-06"]), ["2027-01-06"], NOW);
   close(day.lyingHours, 12);
   close(day.changesPerHour, 2);
   assert.strictEqual(day.partial, false);
-});
-
-test("posture changes: only when the value is different from the one before", () => {
-  const list = [false, true, true, false, false, true].map((lying) => reading({ lying }));
-  assert.strictEqual(postureChanges(list), 3);
-  assert.strictEqual(postureChanges([]), 0);
-});
-
-test("summary of an hour ignores temperature and humidity on sensor error", () => {
-  const hour = summarizeHour([reading({ tempC: 20 }), reading({ tempC: 0, sensorError: true })]);
-  assert.strictEqual(hour.tempAvg, 20);
-  assert.strictEqual(summarizeHour([reading({ sensorError: true })]).tempAvg, null);
 });
 
 test("packets lost: gap, wrap-around and board restart", () => {
