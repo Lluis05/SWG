@@ -4,10 +4,10 @@
 class SensorReading {
   final int seq; // sequence number (0..65535), used to count lost packets
   final int timestampMs; // ms since the board booted (NOT wall-clock time)
-  final int waterMlMin; // water flow in mL/min (simulated in the lab)
+  final int waterMlMin; // water flow in mL/min (real, SW-420 vibration sensor)
   final double tempC; // temperature in °C (real, DHT11)
   final double humidity; // relative humidity in % (real, DHT11)
-  final bool lying; // true = sow lying down (simulated with Button 1)
+  final bool lying; // true = sow lying down (real, MPU-9250 accelerometer)
   final bool crushAlarm; // flags bit0: lying + piglet scream -> possible crushing
   final bool lowWater; // flags bit1: water flow below the threshold
   final bool sensorError; // flags bit2: the DHT11 read failed

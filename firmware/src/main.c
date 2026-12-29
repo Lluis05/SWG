@@ -1,5 +1,5 @@
 /*
- * SowGuard node firmware â€” nRF52840-DK
+ * SowGuard node firmware — nRF52840-DK
  *
  * Based on Nordic's peripheral_lbs sample (LicenseRef-Nordic-5-Clause).
  *
@@ -13,7 +13,7 @@
  *     from P0.31 (Lab proxy; the Design uses a pulse flow meter).
  *   - Posture: tilt measured by an MPU-9250 accelerometer on I2C
  *     (SDA P0.26, SCL P0.27).
- *   - Piglet scream: loud sound on an ICS-43434 I2S microphone
+ *   - Piglet scream: loud, high sound on an ICS-43434 I2S microphone
  *     (BCLK P0.28, LRCL P0.29, DOUT P0.30, SEL P1.10).
  *
  * Buttons:
@@ -22,7 +22,7 @@
  *   Button 3  not used (was the simulated water drop)
  *   Button 4  simulate a DHT11 failure on / off (to test the sensor-error flag)
  * LEDs:
- *   LED1 phone connected Â· LED2 crush alarm Â· LED3 sow lying Â· LED4 blinks (running)
+ *   LED1 phone connected · LED2 crush alarm · LED3 sow lying · LED4 blinks (running)
  */
 
 #include <zephyr/kernel.h>
@@ -565,7 +565,7 @@ static void print_mic_level(void)
  * The average uses the last WATER_WINDOWS windows so the value (and the
  * low-water flag) does not jump up and down with every tap.
  * No vibration -> 0 mL/min -> low-water flag. Lab uses this as a proxy.
- * Module powered at 3.3 V (VDD), DO on P0.04: see the overlay in boards/. */
+ * Module powered at 3.3 V from P0.31, DO on P0.04: see the overlay in boards/. */
 static const struct gpio_dt_spec vib =
 	GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), vibration_gpios);
 
@@ -650,17 +650,17 @@ static void update_water(void)
 static const struct device *dht = DEVICE_DT_GET(DT_NODELABEL(dht11));
 
 /* Reads that fail one after another before we report a sensor error.
- * Without locking interrupts, about 40 % of single reads fail (BLE interrupts
- * break the DHT11 timing; measured 4 Nov), so one failure alone is not an error. */
+ * Many single reads fail (23 % measured on 4 Nov, about 65 % with the wiring of
+ * 14 Dec), so one failure alone is not an error. */
 #define MAX_SENSOR_FAILS 3
 
 /* Last GOOD reading, already in the frame units. */
-static int16_t  temp_x100;     /* Â°C x 100 */
+static int16_t  temp_x100;     /* °C x 100 */
 static uint16_t hum_x100;      /* %RH x 100 */
 static bool     sensor_error = true;  /* flags bit2. true until the first good read */
 
 /* Failed reads in a row. Starts "full" so that, until the first good read,
- * the frame says sensor error instead of sending 0 Â°C as if it were real. */
+ * the frame says sensor error instead of sending 0 °C as if it were real. */
 static int      fails_in_a_row = MAX_SENSOR_FAILS;
 
 /* Statistics for the report (failure rate). */
@@ -829,7 +829,7 @@ int main(void)
 	for (;;) {
 		dk_set_led(RUN_STATUS_LED, (++blink_status) % 2);
 
-		/* Sensor + simulation run always, even with no phone connected. */
+		/* The sensors are read always, even with no phone connected. */
 		read_dht();
 		update_water();
 		update_posture();
